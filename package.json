@@ -13,6 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "tauri": "tauri",
+    "build:desktop": "tauri build --no-bundle --config src-tauri/tauri.portable.conf.json",
+    "build:exe": "pnpm run build:desktop && node scripts/package-windows-exe.mjs",
     "release:local": "bash scripts/build-release.sh"
   },
   "devDependencies": {

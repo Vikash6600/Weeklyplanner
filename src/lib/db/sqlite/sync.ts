@@ -1,3 +1,4 @@
+import { normalizeTags } from '$lib/domain/task-tags';
 import { nowUtcMs } from '$lib/domain/id';
 import type { RecurrenceRule, Space, SyncOp, Task, TaskKind, TaskList } from '$lib/domain/types';
 import { validateTaskInvariants } from '$lib/domain/validation';
@@ -227,12 +228,12 @@ export function createSqliteSyncOps(ctx: SqliteContext) {
 				id, parent_id, title, notes, completed, completed_at,
 				scheduled_date, start_minute, duration_minutes, color, reminder_at,
 				list_id, linked_list_id, linked_space_id, recurrence_id, occurrence_date,
-				is_skipped, sort_order, updated_at, deleted_at, kind
+				is_skipped, sort_order, updated_at, deleted_at, kind, tags_json
 			) VALUES (
 				$1, $2, $3, $4, $5, $6,
 				$7, $8, $9, $10, $11,
 				$12, $13, $14, $15, $16,
-				$17, $18, $19, $20, $21
+				$17, $18, $19, $20, $21, $22
 			)
 			ON CONFLICT(id) DO UPDATE SET
 				parent_id = excluded.parent_id, title = excluded.title, notes = excluded.notes,
@@ -244,7 +245,7 @@ export function createSqliteSyncOps(ctx: SqliteContext) {
 				recurrence_id = excluded.recurrence_id, occurrence_date = excluded.occurrence_date,
 				is_skipped = excluded.is_skipped, sort_order = excluded.sort_order,
 				updated_at = excluded.updated_at, deleted_at = excluded.deleted_at,
-				kind = excluded.kind`,
+				kind = excluded.kind, tags_json = excluded.tags_json`,
 			[
 				sanitized.id,
 				sanitized.parentId,
@@ -266,7 +267,8 @@ export function createSqliteSyncOps(ctx: SqliteContext) {
 				sanitized.sortOrder,
 				sanitized.updatedAt,
 				sanitized.deletedAt,
-				sanitized.kind === 'event' ? 'event' : 'task'
+				sanitized.kind === 'event' ? 'event' : 'task',
+				JSON.stringify(normalizeTags(sanitized.tags))
 			]
 		);
 		return true;

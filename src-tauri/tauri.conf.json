@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "WeekToDo",
+  "productName": "WeeklyTracker",
   "version": "3.0.0",
-  "identifier": "me.weektodo.app",
+  "identifier": "app.weeklytracker.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "WeekToDo",
+        "title": "WeeklyTracker",
         "width": 1200,
         "height": 800,
         "minWidth": 360,

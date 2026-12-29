@@ -36,6 +36,7 @@ export interface UpdateListInput {
 }
 
 export interface CreateTaskInput {
+	tags?: string[];
 	kind?: TaskKind;
 	title: string;
 	notes?: string | null;
@@ -51,6 +52,7 @@ export interface CreateTaskInput {
 }
 
 export interface UpdateTaskInput {
+	tags?: string[];
 	title?: string;
 	notes?: string | null;
 	color?: string | null;

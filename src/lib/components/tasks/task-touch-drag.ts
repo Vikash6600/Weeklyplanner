@@ -18,6 +18,7 @@ export function createTaskTouchDrag(cb: TaskTouchDragCallbacks) {
 	let touchDragStartX = 0;
 	let touchDragStartY = 0;
 	let touchGhostOffsetX = 0;
+	let mousePointerId: number | undefined;
 	let touchGhostEl: HTMLElement | null = null;
 
 	function preventTouchScroll(e: TouchEvent) {
@@ -62,7 +63,11 @@ export function createTaskTouchDrag(cb: TaskTouchDragCallbacks) {
 	}
 
 	function onPointerDown(event: PointerEvent) {
-		if (event.pointerType === 'mouse' || !cb.isRoot() || cb.isEditing()) return;
+		if (event.pointerType === 'mouse') {
+			mousePointerId = event.pointerId;
+			return;
+		}
+		if (!cb.isRoot() || cb.isEditing()) return;
 		const target = event.target as HTMLElement | null;
 		if (target?.closest("button[role='checkbox'], input, textarea, [data-task-mobile-menu]")) {
 			return;
@@ -100,6 +105,21 @@ export function createTaskTouchDrag(cb: TaskTouchDragCallbacks) {
 				}
 			}
 		}, 260);
+	}
+
+	function startMouse(event: MouseEvent) {
+		if (mousePointerId === undefined || !(event.currentTarget instanceof HTMLElement)) return;
+		const source = event.currentTarget;
+		try {
+			source.setPointerCapture(mousePointerId);
+		} catch {
+			return;
+		}
+		clear();
+		cb.setIsTouchDragging(true);
+		uiStore.setDraggingTask(cb.getTaskId(), { x: event.clientX, y: event.clientY });
+		uiStore.setTouchDropTarget(null);
+		createTouchGhost(source, event.clientX, event.clientY);
 	}
 
 	function onPointerMove(event: PointerEvent) {
@@ -190,7 +210,7 @@ export function createTaskTouchDrag(cb: TaskTouchDragCallbacks) {
 		uiStore.setTouchDropTarget(null);
 	}
 
-	async function finish() {
+	async function finish(commit = true) {
 		const wasDragging = cb.getIsTouchDragging();
 		const dropTarget = uiStore.touchDropTarget;
 		const taskId = cb.getTaskId();
@@ -206,7 +226,7 @@ export function createTaskTouchDrag(cb: TaskTouchDragCallbacks) {
 			justTouchDraggedTimer = null;
 			cb.setJustTouchDragged(false);
 		}, 180);
-		if (!dropTarget) return;
+		if (!commit || !dropTarget) return;
 
 		if (dropTarget.type === 'task' && dropTarget.taskId !== taskId) {
 			if (dropTarget.position === 'inside') {
@@ -231,5 +251,5 @@ export function createTaskTouchDrag(cb: TaskTouchDragCallbacks) {
 		return touchDragPending;
 	}
 
-	return { clear, onPointerDown, onPointerMove, finish, isPending };
+	return { clear, startMouse, onPointerDown, onPointerMove, finish, isPending };
 }

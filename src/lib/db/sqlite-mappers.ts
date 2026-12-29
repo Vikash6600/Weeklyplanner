@@ -1,3 +1,4 @@
+import { parseStoredTags } from '$lib/domain/task-tags';
 import type {
 	RecurrenceRule,
 	Space,
@@ -34,6 +35,7 @@ export interface ListRow {
 }
 
 export interface TaskRow {
+	tags_json?: string;
 	id: string;
 	kind: string | null;
 	parent_id: string | null;
@@ -123,6 +125,7 @@ export function mapTask(row: TaskRow): Task {
 		parentId: row.parent_id,
 		title: row.title,
 		notes: row.notes,
+		tags: parseStoredTags(row.tags_json),
 		completed: row.completed === 1,
 		completedAt: row.completed_at,
 		scheduledDate: row.scheduled_date,

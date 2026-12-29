@@ -42,3 +42,20 @@ Quick reference for AI agents and developers on where features live and how non-
 - **Single-Layout Mounting & Nested Escape Modals**: Desktop vs Mobile shells mount conditionally via `uiStore.isMobile` (`+page.svelte`, `WeekBlocksView.svelte`). Nested confirmation dialogs (`ConfirmDialog.svelte`, `RecurringDeleteDialog.svelte`) use `role="alertdialog"`, `event.preventDefault()`, and `event.stopImmediatePropagation()` on `Escape` so parent sheets (`TaskDetailSheet`, `SettingsSheet`) stay open.
 - **Mobile System Back Navigation (`src/lib/domain/back-navigation.ts`)**: `initBackNavigation()` in `+page.svelte` + `pushBackLayer()` in sheets, dialogs, drawers, and mobile popovers maintain a single `__wtdBackSentinel` `history.pushState` entry while any overlay is open, so Android `WryActivity` (`canGoBack()` → `goBack()` → `popstate`) dismisses the topmost overlay (or steps back through `TaskDetailSheet` sub-panels / `taskDetailHistory`) instead of closing the app.
 - **Tests**: Run `pnpm test` (`Vitest` unit tests in `src/lib/**/*.test.ts`) and `cargo test --manifest-path src-tauri/Cargo.toml` for Rust security/HTTP/FS/MCP unit tests.
+
+### Optional Google identity
+
+- `components/GoogleAccount.svelte` is shared by first-run onboarding and General settings. Desktop identity uses the existing system-browser PKCE loopback in `sync/google-drive-adapter.ts` and reads verified UserInfo. Local mode needs no OAuth configuration.
+- `stores/sync.svelte.ts` remembers only the profile for identity-only login. The explicit Drive connection checks the Google subject against the profile and the persistent planner owner before starting a cycle. Sign-out clears Drive tokens and leaves planner data and the owner binding intact.
+
+### Wisp interface
+
+- `domain/wisp-themes.ts` holds the 18 palettes. `WispBackdrop.svelte` applies the selected palette to root CSS tokens and draws the optional landscape. Appearance settings keep Classic available.
+- The top toolbar opens `QuickTaskDialog.svelte`. It creates scheduled tasks or list tasks through the existing planner actions and opens the existing details editor after saving.
+- `WeekListView.svelte` supports per-column widths on desktop, Fit week, and an intrinsic-width Auto-fit mode. Mobile and print retain their existing layouts.
+
+### Task tags and interaction
+
+- Tags are optional task fields stored as JSON in SQLite migration 004 and as arrays in browser storage, backups, and task sync payloads. Tag edits flow through planner actions.
+- `TagFilters.svelte` applies an any-match tag filter to the planner lists, time blocks, and board. `TaskTags.svelte` is shared by quick creation and task details.
+- Desktop task rows start a pointer drag on the second mouse press. Touch uses the same drop logic after a long press. Escape and pointer cancellation discard the drop.

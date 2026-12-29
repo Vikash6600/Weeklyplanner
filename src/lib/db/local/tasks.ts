@@ -1,3 +1,4 @@
+import { normalizeTags } from '$lib/domain/task-tags';
 import { nowUtcMs, uuidv7 } from '$lib/domain/id';
 import type { Task, TaskKind } from '$lib/domain/types';
 import { normalizeTitle, validateTaskInvariants } from '$lib/domain/validation';
@@ -22,6 +23,7 @@ export function createLocalTasksOps(ctx: LocalContext) {
 					? normalizeTitle(patch.title, 'título de la tarea')
 					: current.title,
 			notes: patch.notes !== undefined ? patch.notes : current.notes,
+			tags: patch.tags !== undefined ? normalizeTags(patch.tags) : current.tags,
 			color: patch.color !== undefined ? patch.color : current.color,
 			startMinute: patch.startMinute !== undefined ? patch.startMinute : current.startMinute,
 			durationMinutes:
@@ -181,6 +183,7 @@ export function createLocalTasksOps(ctx: LocalContext) {
 				parentId,
 				title,
 				notes: input.notes ?? null,
+				tags: normalizeTags(input.tags),
 				completed: false,
 				completedAt: null,
 				scheduledDate,

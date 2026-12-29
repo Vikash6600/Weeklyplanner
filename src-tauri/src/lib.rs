@@ -173,6 +173,12 @@ pub fn run() {
             sql: include_str!("../migrations/003_recurrence_kind.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 4,
+            description: "task_tags",
+            sql: include_str!("../migrations/004_task_tags.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     let builder = tauri::Builder::default()

@@ -120,3 +120,22 @@ pnpm tauri dev
 ```
 
 ---
+### Optional Google account on desktop
+
+Choose **Continue offline** on first launch to use the planner without an account. Existing users can use **Settings → General → Account**. Google sign-in opens the system browser and remembers the verified email and Google account ID locally. It does not enable sync or create an app password. This is a personal planner, not an access lock for shared computers.
+
+To ship Google sign-in, configure an OAuth consent screen in your own Google Cloud project, enable the Google Drive API and create a **Desktop app** OAuth client. Add your test accounts while the consent screen is in testing. Set `VITE_GOOGLE_OAUTH_CLIENT_ID` and, if required by the desktop client, `VITE_GOOGLE_OAUTH_CLIENT_SECRET` in an untracked `.env.local`. Restart `pnpm tauri dev` or rebuild. Vite values are visible in distributed clients. Never use a confidential web application secret. See [Google desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app).
+
+Sign-in requests `openid email`. **Settings → Sync → Google Drive** separately requests the app-data folder permission and starts synchronization with the same Google account. Use the same encryption passphrase on each device if enabled. Reuse the same Google project across builds to keep access to the same private folder. The first verified Drive connection binds this planner to the Google subject ID. Use a separate OS profile for a different personal planner.
+
+Signing out removes the local account and Google tokens and stops Drive sync. It keeps the local tasks, remote files and Drive owner binding. It does not revoke Google's grant or stop other sync providers. The existing sync implementation stores Drive credentials and any remembered sync passphrase in the app's local webview storage. Protect the OS profile. Browser preview and mobile continue to work locally without desktop OAuth.
+
+### Windows native build for local QA
+
+Install the MSVC C++ desktop workload and a Windows SDK through Visual Studio Installer, then install the official Rust stable MSVC toolchain. Windows also needs WebView2. Use the [Tauri prerequisites guide](https://v2.tauri.app/start/prerequisites/).
+
+Run `pnpm build:desktop` for an unpackaged executable in `src-tauri/target/release`. This build does not require updater signing keys. Configure the Desktop OAuth client in `.env.local` before building for live Google testing. Use two separate test profiles and a dedicated Google test account to verify that signing in alone leaves Drive sync disabled and that tasks, notes, tags, and completion changes round-trip after enabling sync on both devices.
+
+### Single Windows executable
+
+Run `pnpm build:exe` on Windows with Rust, the MSVC C++ workload, and a Windows SDK installed. After the native release build succeeds, the command copies the executable to `dist/WeeklyTracker.exe`. Distribute that file. It includes the frontend assets and stores planner data in the Windows user profile. The target PC needs the Microsoft Edge WebView2 Runtime. Configure the Desktop OAuth client before building if the executable should offer Google sign-in.

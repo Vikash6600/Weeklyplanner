@@ -448,8 +448,8 @@ class PlannerStore {
 	clearDay = (dateKey: string) => this.dayActions.clearDay(dateKey);
 	clearCompletedDay = (dateKey: string) => this.dayActions.clearCompletedDay(dateKey);
 
-	createTaskInDay = (scheduledDate: string, title: string, kind: TaskKind = 'task') =>
-		this.taskActions.createTaskInDay(scheduledDate, title, kind);
+	createTaskInDay = (scheduledDate: string, title: string, kind: TaskKind = 'task', tags?: string[]) =>
+		this.taskActions.createTaskInDay(scheduledDate, title, kind, tags);
 	createTimedBlock = (
 		scheduledDate: string,
 		startMinute: number,
@@ -461,7 +461,7 @@ class PlannerStore {
 		this.updateTask(taskId, { linkedListId: listId, linkedSpaceId: null }, scope);
 	linkTaskToSpace = (taskId: string, spaceId: string | null, scope: 'single' | 'future' | 'all' = 'single') =>
 		this.updateTask(taskId, { linkedSpaceId: spaceId, linkedListId: null }, scope);
-	createTaskInList = (listId: string, title: string) => this.taskActions.createTaskInList(listId, title);
+	createTaskInList = (listId: string, title: string, tags?: string[]) => this.taskActions.createTaskInList(listId, title, tags);
 	createSubtask = (parentId: string, title: string) => this.taskActions.createSubtask(parentId, title);
 	duplicateTask = (id: string) => this.taskActions.duplicateTask(id);
 	toggleTask = (id: string, completed: boolean) => this.taskActions.toggleTask(id, completed);

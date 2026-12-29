@@ -2,6 +2,8 @@ import { commands, registerMutationListener } from '$lib/commands';
 import { runSyncCycle, type SyncProgress } from '$lib/sync/engine';
 import {
 	authorizeGoogleDrive,
+	signInWithGoogle,
+	type GoogleProfile,
 	DEFAULT_GOOGLE_CLIENT_ID,
 	DEFAULT_GOOGLE_CLIENT_SECRET,
 	GoogleDriveSyncAdapter
@@ -13,6 +15,8 @@ import { testWebDavConnection, WebDavSyncAdapter } from '$lib/sync/webdav-adapte
 export type SyncProviderId = 'local_folder' | 'webdav' | 'google_drive';
 
 interface StoredSyncConfig {
+	profile: GoogleProfile | null;
+	driveOwner: string;
 	enabled: boolean;
 	provider: SyncProviderId | null;
 	folderPath: string;
@@ -32,6 +36,8 @@ const META_LAST_SYNCED_AT = 'sync_last_synced_at';
 
 function defaultConfig(): StoredSyncConfig {
 	return {
+		profile: null,
+		driveOwner: '',
 		enabled: false,
 		provider: null,
 		folderPath: '',
@@ -60,6 +66,9 @@ function readStoredConfig(): StoredSyncConfig {
 				? parsed.provider
 				: null;
 		return {
+			profile: typeof parsed.profile?.sub === 'string' && typeof parsed.profile.email === 'string'
+				? parsed.profile : null,
+			driveOwner: typeof parsed.driveOwner === 'string' ? parsed.driveOwner : '',
 			enabled: Boolean(parsed.enabled),
 			provider,
 			folderPath: typeof parsed.folderPath === 'string' ? parsed.folderPath : '',
@@ -92,6 +101,56 @@ function readStoredPassphrase(): string {
 
 class SyncStore {
 	private initialConfig = readStoredConfig();
+	profile = $state<GoogleProfile | null>(this.initialConfig.profile);
+	private driveOwner = this.initialConfig.driveOwner;
+	signingIn = $state(false);
+	private attempt = 0;
+	accountError = $state<string | null>(null);
+
+	cancelSignIn() {
+		this.attempt++;
+		this.signingIn = false;
+		this.accountError = null;
+	}
+
+	async signIn(): Promise<boolean> {
+		if (this.signingIn || this.isSyncing || this.isGoogleConnected || this.profile) return false;
+		const attempt = ++this.attempt;
+		this.signingIn = true;
+		this.accountError = null;
+		try {
+			const profile = await signInWithGoogle(this.gdriveClientId, this.gdriveClientSecret);
+			if (attempt !== this.attempt) return false;
+			this.profile = profile;
+			this.persistConfig();
+			return true;
+		} catch {
+			if (attempt === this.attempt) {
+				this.profile = null;
+				this.accountError = 'googleLoginFailed';
+			}
+			return false;
+		} finally {
+			if (attempt === this.attempt) this.signingIn = false;
+		}
+	}
+
+	signOut() {
+		if (this.isSyncing) return;
+		this.cancelSignIn();
+		this.profile = null;
+		this.gdriveAccessToken = '';
+		this.gdriveRefreshToken = '';
+		this.gdriveExpiresAt = 0;
+		this.lastError = null;
+		if (this.provider === 'google_drive') {
+			this.pendingResync = false;
+			this.passphrase = '';
+			this.disableSync();
+		} else {
+			this.persistConfig();
+		}
+	}
 
 	enabled = $state<boolean>(this.initialConfig.enabled);
 	provider = $state<SyncProviderId | null>(this.initialConfig.provider);
@@ -127,6 +186,8 @@ class SyncStore {
 	private persistConfig() {
 		if (typeof localStorage === 'undefined') return;
 		const payload: StoredSyncConfig = {
+			profile: this.profile,
+			driveOwner: this.driveOwner,
 			enabled: this.enabled,
 			provider: this.provider,
 			folderPath: this.folderPath,
@@ -267,10 +328,19 @@ class SyncStore {
 		clientSecret: string,
 		passphrase: string
 	): Promise<boolean> {
+		if (this.signingIn || this.isSyncing) return false;
 		this.isSyncing = true;
 		this.lastError = null;
 		try {
 			const tokens = await authorizeGoogleDrive(clientId, clientSecret);
+			if (this.profile && this.profile.sub !== tokens.profile.sub) {
+				throw new Error('Choose the same Google account you used to sign in.');
+			}
+			if (this.driveOwner && this.driveOwner !== tokens.profile.sub) {
+				throw new Error('This planner is linked to a different Google Drive. Reconnect the original account.');
+			}
+			this.profile = tokens.profile;
+			this.driveOwner = tokens.profile.sub;
 			this.provider = 'google_drive';
 			this.gdriveClientId = tokens.clientId;
 			this.gdriveClientSecret = tokens.clientSecret;
@@ -310,7 +380,7 @@ class SyncStore {
 	}
 
 	async syncNow(): Promise<boolean> {
-		if (this.isSyncing) return false;
+		if (!this.enabled || this.isSyncing) return false;
 		const adapter = this.createAdapter();
 		if (!adapter) return false;
 

@@ -1,3 +1,4 @@
+import { normalizeTags } from '$lib/domain/task-tags';
 import { nowUtcMs, uuidv7 } from '$lib/domain/id';
 import type { Task, TaskKind } from '$lib/domain/types';
 import { normalizeTitle, validateTaskInvariants } from '$lib/domain/validation';
@@ -24,6 +25,7 @@ export function createSqliteTasksOps(ctx: SqliteContext) {
 			...current,
 			title: patch.title !== undefined ? normalizeTitle(patch.title, 'título de la tarea') : current.title,
 			notes: patch.notes !== undefined ? patch.notes : current.notes,
+			tags: patch.tags !== undefined ? normalizeTags(patch.tags) : current.tags,
 			color: patch.color !== undefined ? patch.color : current.color,
 			startMinute: patch.startMinute !== undefined ? patch.startMinute : current.startMinute,
 			durationMinutes:
@@ -47,7 +49,7 @@ export function createSqliteTasksOps(ctx: SqliteContext) {
 			 SET title = $1, notes = $2, color = $3, start_minute = $4, duration_minutes = $5,
 			     reminder_at = $6, linked_list_id = $7, linked_space_id = $8,
 			     recurrence_id = $9, occurrence_date = $10, is_skipped = $11,
-			     sort_order = $12, updated_at = $13
+			     sort_order = $12, updated_at = $13, tags_json = $15
 			 WHERE id = $14`,
 			[
 				next.title,
@@ -63,7 +65,8 @@ export function createSqliteTasksOps(ctx: SqliteContext) {
 				next.isSkipped ? 1 : 0,
 				next.sortOrder,
 				next.updatedAt,
-				id
+				id,
+				JSON.stringify(next.tags ?? [])
 			]
 		);
 		await ctx.appendOplog('task', id, 'upsert', next, next.updatedAt);
@@ -236,12 +239,12 @@ export function createSqliteTasksOps(ctx: SqliteContext) {
 					id, parent_id, title, notes, completed, completed_at,
 					scheduled_date, start_minute, duration_minutes, color, reminder_at,
 					list_id, linked_list_id, linked_space_id, recurrence_id, occurrence_date,
-					is_skipped, sort_order, updated_at, deleted_at, kind
+					is_skipped, sort_order, updated_at, deleted_at, kind, tags_json
 				) VALUES (
 					$1, $2, $3, $4, 0, NULL,
 					$5, $6, $7, $8, $9,
 					$10, $11, $12, NULL, NULL,
-					0, $13, $14, NULL, $15
+					0, $13, $14, NULL, $15, $16
 				)`,
 				[
 					id,
@@ -258,7 +261,8 @@ export function createSqliteTasksOps(ctx: SqliteContext) {
 					linkedSpaceId,
 					sortOrder,
 					now,
-					kind
+					kind,
+					JSON.stringify(normalizeTags(input.tags))
 				]
 			);
 
@@ -268,6 +272,7 @@ export function createSqliteTasksOps(ctx: SqliteContext) {
 				parentId,
 				title,
 				notes: input.notes ?? null,
+				tags: normalizeTags(input.tags),
 				completed: false,
 				completedAt: null,
 				scheduledDate,

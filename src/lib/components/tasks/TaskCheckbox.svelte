@@ -29,7 +29,7 @@
 	class={cn(
 		color
 			? cn('text-white', checked && 'opacity-55')
-			: 'border-muted-foreground/50 bg-transparent data-[state=checked]:border-muted-foreground/45 data-[state=checked]:bg-transparent data-[state=checked]:text-muted-foreground data-[state=checked]:opacity-65',
+			: 'wisp-task-check border-muted-foreground/50 bg-transparent',
 		className
 	)}
 	{...restProps}

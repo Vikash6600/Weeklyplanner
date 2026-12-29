@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GoogleAccount from '$lib/components/GoogleAccount.svelte';
 	import { onMount } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
 	import {
@@ -47,6 +48,8 @@
 		}
 	}
 </script>
+
+<GoogleAccount />
 
 <div class="space-y-3">
 	<h3 class="text-xs font-semibold text-muted-foreground uppercase tracking-wider">

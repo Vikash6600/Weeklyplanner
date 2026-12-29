@@ -1,3 +1,4 @@
+import { normalizeTags } from '$lib/domain/task-tags';
 import type { BackupPayload, ImportBackupResult } from '$lib/domain/backup';
 import { nowUtcMs } from '$lib/domain/id';
 import type { RecurrenceRule, Space, Task, TaskKind, TaskList } from '$lib/domain/types';
@@ -169,12 +170,12 @@ export function createSqliteBackupOps(ctx: SqliteContext, metaDeps: BackupMetaDe
 							id, parent_id, title, notes, completed, completed_at,
 							scheduled_date, start_minute, duration_minutes, color, reminder_at,
 							list_id, linked_list_id, linked_space_id, recurrence_id, occurrence_date,
-							is_skipped, sort_order, updated_at, deleted_at, kind
+							is_skipped, sort_order, updated_at, deleted_at, kind, tags_json
 						) VALUES (
 							$1, $2, $3, $4, $5, $6,
 							$7, $8, $9, $10, $11,
 							$12, $13, $14, $15, $16,
-							$17, $18, $19, NULL, $20
+							$17, $18, $19, NULL, $20, $21
 						)
 						ON CONFLICT(id) DO UPDATE SET
 							parent_id = excluded.parent_id, title = excluded.title, notes = excluded.notes,
@@ -186,7 +187,7 @@ export function createSqliteBackupOps(ctx: SqliteContext, metaDeps: BackupMetaDe
 							recurrence_id = excluded.recurrence_id, occurrence_date = excluded.occurrence_date,
 							is_skipped = excluded.is_skipped, sort_order = excluded.sort_order,
 							updated_at = excluded.updated_at, deleted_at = NULL,
-							kind = excluded.kind`,
+							kind = excluded.kind, tags_json = excluded.tags_json`,
 						[
 							nextTask.id,
 							nextTask.parentId,
@@ -207,7 +208,8 @@ export function createSqliteBackupOps(ctx: SqliteContext, metaDeps: BackupMetaDe
 							nextTask.isSkipped ? 1 : 0,
 							nextTask.sortOrder,
 							now,
-							normalizedKind
+							normalizedKind,
+							JSON.stringify(normalizeTags(nextTask.tags))
 						]
 					);
 					await ctx.appendOplog('task', nextTask.id, 'upsert', nextTask, now);

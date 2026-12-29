@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import WispBackdrop from '$lib/components/WispBackdrop.svelte';
 	let { children } = $props();
 
 	$effect(() => {
@@ -18,6 +19,7 @@
 	});
 </script>
 
-<div class="min-h-dvh bg-background text-foreground flex flex-col">
+<WispBackdrop />
+<div class="wisp-root min-h-dvh bg-background text-foreground flex flex-col">
 	{@render children()}
 </div>

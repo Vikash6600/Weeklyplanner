@@ -1,4 +1,5 @@
 <script lang="ts">
+  import WispThemes from "../WispThemes.svelte";
   import Check from "lucide-svelte/icons/check";
   import Moon from "lucide-svelte/icons/moon";
   import Sun from "lucide-svelte/icons/sun";
@@ -11,6 +12,7 @@
 </script>
 
 <div class="space-y-3">
+  <WispThemes />
   <h3 class="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
     {t("sectionAppearance")}
   </h3>

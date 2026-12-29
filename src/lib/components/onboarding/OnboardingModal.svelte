@@ -1,4 +1,7 @@
 <script lang="ts">
+	import GoogleAccount from '$lib/components/GoogleAccount.svelte';
+	import { syncStore } from '$lib/stores/sync.svelte';
+	let choosingAccount = $state(true);
 	import ArrowLeft from 'lucide-svelte/icons/arrow-left';
 	import ArrowRight from 'lucide-svelte/icons/arrow-right';
 	import Check from 'lucide-svelte/icons/check';
@@ -37,7 +40,8 @@
 	$effect(() => {
 		if (uiStore.onboardingOpen) {
 			step = 0;
-			return pushBackLayer('onboarding-modal', () => uiStore.completeOnboarding());
+			choosingAccount = true;
+			return pushBackLayer('onboarding-modal', () => { syncStore.cancelSignIn(); uiStore.completeOnboarding(); });
 		}
 	});
 
@@ -45,6 +49,7 @@
 		if (!uiStore.onboardingOpen) return;
 		if (event.key === 'Escape') {
 			event.preventDefault();
+			syncStore.cancelSignIn();
 			uiStore.completeOnboarding();
 		}
 	}
@@ -66,6 +71,11 @@
 		aria-modal="true"
 		aria-labelledby="onboarding-title"
 	>
+		{#if choosingAccount && !syncStore.profile && !syncStore.isGoogleConnected}
+			<div class="max-h-[92dvh] w-full max-w-sm overflow-auto rounded-2xl shadow-2xl">
+				<GoogleAccount onContinue={() => (choosingAccount = false)} />
+			</div>
+		{:else}
 		<div
 			class="flex w-full max-w-md flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-2xl"
 		>
@@ -418,5 +428,6 @@
 				{/if}
 			</div>
 		</div>
+		{/if}
 	</div>
 {/if}

@@ -15,10 +15,11 @@ export function createTaskActions(ctx: PlannerActionContext, deps: TaskActionDep
 		async createTaskInDay(
 			scheduledDate: string,
 			title: string,
-			kind: TaskKind = 'task'
+			kind: TaskKind = 'task',
+			tags?: string[]
 		): Promise<Task> {
 			return ctx.runAction(async () => {
-				const created = await commands.createTask({ title, scheduledDate, kind });
+				const created = await commands.createTask({ title, scheduledDate, kind, tags });
 				await Promise.all([ctx.refreshWeek(), deps.refreshOverdueCount()]);
 				return created;
 			});
@@ -44,9 +45,9 @@ export function createTaskActions(ctx: PlannerActionContext, deps: TaskActionDep
 			});
 		},
 
-		async createTaskInList(listId: string, title: string): Promise<Task> {
+		async createTaskInList(listId: string, title: string, tags?: string[]): Promise<Task> {
 			return ctx.runAction(async () => {
-				const created = await commands.createTask({ title, listId });
+				const created = await commands.createTask({ title, listId, tags });
 				await ctx.refreshLists(uiStore.activeSpaceId);
 				return created;
 			});

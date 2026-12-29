@@ -87,10 +87,34 @@ function formatDriveApiError(action: string, status: number, bytes: Uint8Array):
 	return `${action} (HTTP ${status}).`;
 }
 
+export interface GoogleProfile {
+	sub: string;
+	email: string;
+}
+
+async function readProfile(token: string): Promise<GoogleProfile> {
+	const res = await httpRequest('GET', 'https://openidconnect.googleapis.com/v1/userinfo', [
+		['Authorization', 'Bearer ' + token]
+	]);
+	if (res.status !== 200) throw new Error('Google could not verify your account.');
+	const info = parseJsonBody<Partial<GoogleProfile> & { email_verified?: boolean }>(res.bytes);
+	if (typeof info.sub !== 'string' || !info.sub.trim() || typeof info.email !== 'string' ||
+		!info.email.trim() || info.email_verified !== true) {
+		throw new Error('A verified Google email is required.');
+	}
+	return { sub: info.sub, email: info.email };
+}
+
+export async function signInWithGoogle(clientId: string, clientSecret = ''): Promise<GoogleProfile> {
+	const { profile } = await authorizeGoogleDrive(clientId, clientSecret, false);
+	return profile;
+}
+
 export async function authorizeGoogleDrive(
 	clientId: string,
-	clientSecret = ''
-): Promise<GoogleDriveConfig> {
+	clientSecret = '',
+	withDrive = true
+): Promise<GoogleDriveConfig & { profile: GoogleProfile }> {
 	const trimmedId = clientId.trim();
 	if (!trimmedId) {
 		throw new Error('Ingresa un Google OAuth Client ID válido.');
@@ -104,12 +128,11 @@ export async function authorizeGoogleDrive(
 		`${GOOGLE_AUTH_ENDPOINT}?client_id=${encodeURIComponent(trimmedId)}` +
 		`&redirect_uri={redirect_uri}` +
 		`&response_type=code` +
-		`&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}` +
+		`&scope=${encodeURIComponent(withDrive ? 'openid email ' + DRIVE_APPDATA_SCOPE : 'openid email')}` +
 		`&code_challenge=${encodeURIComponent(codeChallenge)}` +
 		`&code_challenge_method=S256` +
 		`&state=${encodeURIComponent(state)}` +
-		`&access_type=offline` +
-		`&prompt=consent`;
+		(withDrive ? '&access_type=offline&prompt=select_account%20consent' : '&access_type=online&prompt=select_account');
 
 	const callback = await invoke<OAuthCallbackPayload>('sync_oauth_loopback', {
 		authUrlTemplate,
@@ -138,6 +161,7 @@ export async function authorizeGoogleDrive(
 		access_token?: string;
 		refresh_token?: string;
 		expires_in?: number;
+		scope?: string;
 		error?: string;
 		error_description?: string;
 	}>(tokenResp.bytes);
@@ -148,7 +172,12 @@ export async function authorizeGoogleDrive(
 		);
 	}
 
+	if (withDrive && tokenJson.scope && !tokenJson.scope.split(' ').includes(DRIVE_APPDATA_SCOPE)) {
+		throw new Error('Allow Google Drive app data access to enable sync.');
+	}
+	const profile = await readProfile(tokenJson.access_token);
 	return {
+		profile,
 		clientId: trimmedId,
 		clientSecret: clientSecret.trim(),
 		accessToken: tokenJson.access_token,

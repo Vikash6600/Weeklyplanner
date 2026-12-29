@@ -6,6 +6,7 @@
 	import ArchiveDialog from '$lib/components/navigation/ArchiveDialog.svelte';
 	import DeleteSpaceDialog from '$lib/components/navigation/DeleteSpaceDialog.svelte';
 	import MobileNavPill from '$lib/components/navigation/MobileNavPill.svelte';
+	import TagFilters from '$lib/components/tasks/TagFilters.svelte';
 	import TopNavbar from '$lib/components/navigation/TopNavbar.svelte';
 	import InteractiveTour from '$lib/components/onboarding/InteractiveTour.svelte';
 	import OnboardingModal from '$lib/components/onboarding/OnboardingModal.svelte';
@@ -300,14 +301,15 @@
 	onblur={stopSplitResize}
 />
 
-<div class={cn('flex h-dvh flex-col overflow-hidden bg-background print:hidden', isResizing && 'select-none')}>
+<div class={cn('wisp-shell flex h-dvh flex-col overflow-hidden bg-background print:hidden', isResizing && 'select-none')}>
 	<TopNavbar />
+	<TagFilters />
 
 	{#if !uiStore.isMobile}
 		<main
 			bind:this={splitContainer}
 			class={cn(
-				'flex min-h-0 flex-1 flex-col print:flex',
+				'wisp-main flex min-h-0 flex-1 flex-col print:flex',
 				uiStore.uiStyle === 'paper' ? 'bg-background' : 'bg-muted/35 dark:bg-background'
 			)}
 		>

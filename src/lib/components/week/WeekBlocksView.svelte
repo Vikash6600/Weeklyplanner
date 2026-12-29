@@ -1,4 +1,5 @@
 <script lang="ts">
+ import { matchesTagFilter } from '$lib/stores/tag-filters.svelte';
 	import { getContext, onMount } from 'svelte';
 	import type { Task } from '$lib/domain/types';
 	import { plannerStore } from '$lib/stores/planner.svelte';
@@ -78,7 +79,7 @@
 	const dayBlockDataByDate = $derived(
 		buildDayBlockDataByDate(
 			plannerStore.weekDays,
-			(dateKey) => plannerStore.getRootTasksForDay(dateKey),
+			(dateKey) => plannerStore.getRootTasksForDay(dateKey).filter(matchesTagFilter),
 			uiStore.hideCompleted,
 			showCompletedByDay
 		)

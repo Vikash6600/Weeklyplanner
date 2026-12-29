@@ -29,6 +29,7 @@ export interface TaskList {
 export type TaskKind = 'task' | 'event';
 
 export interface Task {
+	tags?: string[];
 	id: string;
 	kind: TaskKind;
 	parentId: string | null;

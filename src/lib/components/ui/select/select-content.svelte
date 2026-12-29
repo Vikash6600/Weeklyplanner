@@ -16,7 +16,7 @@
 		bind:ref
 		{sideOffset}
 		class={cn(
-			'z-50 min-w-[10rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md',
+			'wisp-popover z-50 min-w-[10rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md',
 			className
 		)}
 		{...restProps}

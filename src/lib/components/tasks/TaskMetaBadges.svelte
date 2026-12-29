@@ -90,6 +90,9 @@
 			{/if}
 		</span>
 	{/if}
+	{#each task.tags ?? [] as tag (tag)}
+		<span class="max-w-full truncate rounded border border-border/60 px-1.5 py-0.5">{tag}</span>
+	{/each}
 	{#if subtasks.length > 0}
 		<SubtaskPreviewBadge
 			{subtasks}

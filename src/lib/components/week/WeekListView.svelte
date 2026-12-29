@@ -1,4 +1,5 @@
 <script lang="ts">
+ import { matchesTagFilter } from '$lib/stores/tag-filters.svelte';
   import { getContext, tick } from "svelte";
   import { flip } from "svelte/animate";
   import { DropdownMenu } from "bits-ui";
@@ -32,6 +33,36 @@
     7: "md:grid-cols-7",
   };
 
+  const dayCount = $derived(Math.max(1, plannerStore.weekDays.length));
+  const widthKey = "weeklytracker.dayWidths";
+  function loadWidths(): number[] {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(widthKey) ?? "[]");
+      if (Array.isArray(saved)) return saved.slice(0, 7).map((w) =>
+        typeof w === "number" && w >= 140 && w <= 640 ? w : 0);
+    } catch {}
+    return [];
+  }
+  let widths = $state(loadWidths());
+  let autoFit = $state(false);
+  let grid = $state<HTMLDivElement>();
+  let resize: { index: number; x: number; width: number } | null = null;
+  const tracks = $derived(Array.from({ length: dayCount }, (_, i) =>
+    autoFit ? "minmax(max-content,1fr)" : widths[i] ? widths[i] + "px" : widths.some(Boolean)
+      ? "minmax(140px,1fr)" : "minmax(0,1fr)").join(" "));
+
+  function setWidth(index: number, width: number) {
+    if (autoFit && grid) {
+      widths = [...grid.querySelectorAll<HTMLElement>(":scope > article")].map((col) => col.offsetWidth);
+      autoFit = false;
+    }
+    widths[index] = width ? Math.round(Math.max(140, Math.min(640, width))) : 0;
+  }
+
+  function saveWidths() {
+    localStorage.setItem(widthKey, JSON.stringify(widths));
+  }
+
   let draftByDay = $state<Record<string, string>>({});
   let dayInputRefs = $state<Record<string, HTMLInputElement | null>>({});
   let dragOverDay = $state<string | null>(null);
@@ -41,7 +72,6 @@
   let dayTransitionDirection = $state<-1 | 0 | 1>(0);
 
   const isPrintMode = getContext<boolean>("printPreview") ?? false;
-  const dayCount = $derived(Math.max(1, plannerStore.weekDays.length));
   const isPaper = $derived(uiStore.uiStyle === "paper");
   const todayKey = $derived(uiStore.todayKey);
   const isMobileDayMode = $derived(uiStore.isMobile && !isPrintMode && uiStore.mobileListScope === "day");
@@ -170,8 +200,8 @@
   }
 </script>
 
-{#snippet dayColumn(day: (typeof plannerStore.weekDays)[number], singleDayMobile: boolean)}
-    {@const rootTasks = plannerStore.getRootTasksForDay(day.dateKey)}
+{#snippet dayColumn(day: (typeof plannerStore.weekDays)[number], singleDayMobile: boolean, index = 0)}
+    {@const rootTasks = plannerStore.getRootTasksForDay(day.dateKey).filter(matchesTagFilter)}
     {@const showCompletedHere = !uiStore.hideCompleted || Boolean(showCompletedByDay[day.dateKey])}
     {@const visibleTasks = showCompletedHere
       ? rootTasks
@@ -214,7 +244,7 @@
         void handleTaskDrop(e, day.dateKey);
       }}
       class={cn(
-        "group/col flex min-w-0 flex-col transition-colors md:h-full md:min-h-[120px]",
+        "group/col wisp-day relative flex min-w-0 flex-col transition-colors md:h-full md:min-h-[120px]",
         singleDayMobile && "flex-1 min-h-0",
         isPaper
           ? (dragOverDay === day.dateKey ||
@@ -453,6 +483,30 @@
           </div>
         </form>
       {/if}
+      {#if !singleDayMobile && !isPrintMode && !uiStore.isMobile}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (A focusable separator supports keyboard resizing.) -->
+        <div role="separator" tabindex="0" aria-orientation="vertical" aria-label={day.weekdayLabel}
+          aria-valuemin="140" aria-valuemax="640" aria-valuenow={widths[index] || undefined}
+          class="wisp-resize-day absolute inset-y-0 right-0 z-10 hidden w-3 cursor-col-resize touch-none md:block"
+          onpointerdown={(event) => {
+            if (event.button !== 0 || !event.currentTarget.parentElement) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            resize = { index, x: event.clientX, width: event.currentTarget.parentElement.offsetWidth };
+          }}
+          onpointermove={(event) => {
+            if (resize?.index === index) setWidth(index, resize.width + event.clientX - resize.x);
+          }}
+          onlostpointercapture={() => { resize = null; saveWidths(); }}
+          ondblclick={() => { setWidth(index, 0); saveWidths(); }}
+          onkeydown={(event) => {
+            if (!["ArrowLeft", "ArrowRight", "Home"].includes(event.key)) return;
+            event.preventDefault();
+            const width = event.currentTarget.parentElement?.offsetWidth ?? 180;
+            setWidth(index, event.key === "Home" ? 0 : width + (event.key === "ArrowRight" ? 20 : -20));
+            saveWidths();
+          }}
+        ></div>
+      {/if}
     </article>
 {/snippet}
 
@@ -484,23 +538,32 @@
     </div>
   </div>
 {:else}
-  <div
+  {#if !uiStore.isMobile && !isPrintMode}
+    <div class="hidden shrink-0 justify-end gap-2 pb-2 md:flex">
+      <button type="button" aria-pressed={autoFit} class="rounded-xl border bg-card px-3 py-1 text-xs aria-pressed:bg-accent"
+        onclick={() => { autoFit = !autoFit; if (grid) grid.scrollLeft = 0; }}>Auto-fit</button>
+      <button type="button" class="rounded-xl border bg-card px-3 py-1 text-xs"
+        onclick={() => { autoFit = false; widths = []; saveWidths(); if (grid) grid.scrollLeft = 0; }}>Fit week</button>
+    </div>
+  {/if}
+  <div bind:this={grid}
     role="region"
     aria-label={plannerStore.weekRangeLabel}
     ontouchstart={mobileSwipe.onTouchStart}
     ontouchmove={mobileSwipe.onTouchMove}
     ontouchend={mobileSwipe.onTouchEnd}
     ontouchcancel={mobileSwipe.reset}
-    style="--print-cols: {dayCount};"
+    style="--print-cols: {dayCount}; --wisp-tracks: {tracks};"
     class={cn(
       "grid flex-1 min-h-0 grid-cols-1 overflow-auto pb-20 hover-scrollbar print:overflow-hidden print:pb-0 print:gap-2 print:[grid-template-columns:repeat(var(--print-cols),minmax(0,1fr))] sm:pb-0 md:grid-rows-[minmax(0,1fr)]",
       uiStore.isMobile && !isPrintMode && "touch-pan-y overflow-x-hidden",
       isPaper ? "gap-4 sm:gap-5" : "gap-3",
-      DESKTOP_GRID_COLS[dayCount] ?? "md:grid-cols-7",
+      !isPrintMode && !uiStore.isMobile ? "wisp-week-grid" : DESKTOP_GRID_COLS[dayCount],
+      autoFit && !isPrintMode && !uiStore.isMobile && "wisp-auto-fit",
     )}
   >
-    {#each plannerStore.weekDays as day (day.dateKey)}
-      {@render dayColumn(day, false)}
+    {#each plannerStore.weekDays as day, index (day.dateKey)}
+      {@render dayColumn(day, false, index)}
     {/each}
   </div>
 {/if}

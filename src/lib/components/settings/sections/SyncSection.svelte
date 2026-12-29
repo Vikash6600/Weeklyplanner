@@ -7,6 +7,7 @@
 	import RefreshCw from 'lucide-svelte/icons/refresh-cw';
 	import Zap from 'lucide-svelte/icons/zap';
 	import { Button } from '$lib/components/ui/button';
+	import { isMobileTauriRuntime } from '$lib/domain/notifications';
 	import { isTauriRuntime } from '$lib/db';
 	import { t } from '$lib/i18n';
 	import { syncStore, type SyncProviderId } from '$lib/stores/sync.svelte';
@@ -22,7 +23,7 @@
 
 	const isDesktop = isTauriRuntime();
 
-	let activeSyncProvider = $state<SyncProviderId | 'weektodo_cloud'>(syncStore.provider ?? 'local_folder');
+	let activeSyncProvider = $state<SyncProviderId | 'weektodo_cloud'>(syncStore.provider ?? (syncStore.profile ? 'google_drive' : 'local_folder'));
 	let draftSyncFolder = $state(syncStore.folderPath);
 	let draftWebDavUrl = $state(syncStore.webdavUrl);
 	let draftWebDavUser = $state(syncStore.webdavUsername);
@@ -322,7 +323,13 @@
 								{syncStore.isGoogleConnected ? t('syncGoogleConnected') : t('syncGoogleNotConnected')}
 							</span>
 						</div>
-						<p class="mt-0.5 text-[11px] text-muted-foreground">{t('syncGoogleDesc')}</p>
+						<p class="mt-0.5 text-[11px] text-muted-foreground">{t('googleSyncHint')}</p>
+						{#if syncStore.profile}
+							<p class="break-all text-xs">{syncStore.profile.email}</p>
+						{/if}
+						{#if !isDesktop || isMobileTauriRuntime()}
+							<p class="text-xs">{t('googleDesktopOnly')}</p>
+						{/if}
 					</div>
 
 					{#if !draftGdriveClientId.trim()}
@@ -438,7 +445,7 @@
 						variant={syncStore.isGoogleConnected ? 'outline' : 'default'}
 						size="sm"
 						class="h-8 text-xs"
-						disabled={syncStore.isSyncing || !draftGdriveClientId.trim()}
+						disabled={!isDesktop || isMobileTauriRuntime() || syncStore.signingIn || syncStore.isSyncing || !draftGdriveClientId.trim()}
 						onclick={() => void handleConnectGoogleDrive()}
 					>
 						{syncStore.isGoogleConnected ? t('syncGoogleReconnect') : t('syncGoogleConnect')}

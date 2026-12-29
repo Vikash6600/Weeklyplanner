@@ -1,4 +1,5 @@
 <script lang="ts">
+ import { matchesTagFilter } from '$lib/stores/tag-filters.svelte';
 	import { flip } from 'svelte/animate';
 	import { DropdownMenu } from 'bits-ui';
 	import Archive from 'lucide-svelte/icons/archive';
@@ -84,7 +85,7 @@
 
 	let paperInputRef = $state<HTMLInputElement | null>(null);
 
-	const rootTasks = $derived(plannerStore.getRootTasksForList(list.id));
+	const rootTasks = $derived(plannerStore.getRootTasksForList(list.id).filter(matchesTagFilter));
 	const visibleTasks = $derived(
 		showCompletedHere ? rootTasks : rootTasks.filter((t) => !t.completed)
 	);

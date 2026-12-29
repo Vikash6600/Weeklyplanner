@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TaskTags from './TaskTags.svelte';
 	import { tick } from 'svelte';
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import { fade, fly } from 'svelte/transition';
@@ -522,6 +523,9 @@
 					></textarea>
 				{/if}
 
+				<TaskTags tags={task.tags ?? []} onChange={(tags) => {
+					void plannerStore.updateTask(task.id, { tags }, 'single');
+				}} />
 				{#if showSubtasksSection}
 					<TaskSubtasksSection
 						bind:this={subtasksSection}

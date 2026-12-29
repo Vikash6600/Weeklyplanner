@@ -104,14 +104,14 @@
 	>
 		<span class="capitalize sm:hidden">{mobileMonthLabel}</span>
 		<span class="hidden tabular-nums sm:inline">{plannerStore.weekRangeLabel}</span>
-		<ChevronDown class="size-3.5 opacity-60" />
+		<ChevronDown class="size-4 shrink-0 opacity-70 transition-transform motion-reduce:transition-none {open ? 'rotate-180' : ''}" />
 	</Button>
 
 	{#if open}
 		<div
 			role="dialog"
 			aria-label={t('selectDate')}
-			class="absolute left-0 top-full z-40 mt-1.5 w-72 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg"
+			class="wisp-popover absolute left-0 top-full z-40 mt-1.5 w-72 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg"
 		>
 			<div class="mb-2.5 flex items-center justify-between">
 				<Button

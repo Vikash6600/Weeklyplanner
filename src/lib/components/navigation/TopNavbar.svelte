@@ -9,6 +9,9 @@
 	import Kanban from 'lucide-svelte/icons/kanban';
 	import RotateCcw from 'lucide-svelte/icons/rotate-ccw';
 	import Rows2 from 'lucide-svelte/icons/rows-2';
+	import Plus from 'lucide-svelte/icons/plus';
+	import QuickTaskDialog from '$lib/components/tasks/QuickTaskDialog.svelte';
+	import Settings from 'lucide-svelte/icons/settings';
 	import Search from 'lucide-svelte/icons/search';
 	import Sparkles from 'lucide-svelte/icons/sparkles';
 	import { Button } from '$lib/components/ui/button';
@@ -27,6 +30,7 @@
 	import SpaceMenuContent from './SpaceMenuContent.svelte';
 	import WindowControls from './WindowControls.svelte';
 
+	let quickTask: QuickTaskDialog;
 	const isMac = isMacPlatform();
 	const isMacDesktop = isMacDesktopPlatform();
 	const modPrefix = isMac ? '⌘' : 'Ctrl+';
@@ -125,7 +129,7 @@
 		? `padding-left: ${Math.round(8600 / uiStore.zoomLevel)}px`
 		: undefined}
 	class={cn(
-		'flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background/95 print:hidden sm:h-[52px] lg:grid lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]',
+		'wisp-toolbar flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background/95 print:hidden sm:h-[52px] lg:grid lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]',
 		isMacDesktop ? 'pl-[86px] pr-3.5' : 'px-5 sm:px-4'
 	)}
 >
@@ -377,6 +381,14 @@
 			</DropdownMenu.Root>
 		</div>
 
+		<Button data-no-drag variant="outline" size="icon" class="wisp-settings size-8 rounded-xl"
+			aria-label={t('settings')} title={t('settings')} onclick={() => uiStore.toggleSettings()}>
+			<Settings class="size-4" />
+		</Button>
+		<Button data-no-drag size="sm" class="h-8 rounded-xl" aria-label="New task" onclick={() => quickTask.open()}>
+			<Plus class="size-4" /> <span class="hidden xl:inline">New task</span>
+		</Button>
 		<WindowControls />
 	</div>
 </header>
+<QuickTaskDialog bind:this={quickTask} />

@@ -26,6 +26,24 @@
 
   let { task, subtasks = [], compact = false, comfortable = false, onOpenDetail }: Props = $props();
 
+  let pendingOpen: ReturnType<typeof setTimeout> | undefined;
+  let armedDrag = false;
+  function armDrag(event: MouseEvent) {
+    const target = event.target instanceof Element ? event.target : null;
+    armedDrag = event.button === 0 && event.detail === 2 && !isEditing &&
+      !target?.closest('input, textarea, a, [role="checkbox"], [data-task-meta], [data-task-mobile-menu]');
+    if (armedDrag) touchDrag.startMouse(event);
+    clearTimeout(pendingOpen);
+
+  }
+
+  function openFromTitle(event: MouseEvent) {
+    if (armedDrag || event.detail > 1) return;
+    if (event.detail === 0 || uiStore.isMobile) return openTask();
+    clearTimeout(pendingOpen);
+    pendingOpen = setTimeout(() => openTask(), 270);
+  }
+
   function openTask(focusSubtasks = false) {
     if (justTouchDragged) return;
     if (onOpenDetail) {
@@ -77,6 +95,7 @@
   onDestroy(() => {
     isTouchDragging = false;
     touchDrag.clear();
+    clearTimeout(pendingOpen);
   });
 
   const effectiveDropPosition = $derived(
@@ -119,6 +138,7 @@
         durationBadge ||
         linkedInfo ||
         task.notes ||
+        task.tags?.length ||
         task.recurrenceId ||
         task.reminderAt !== null ||
         (isRoot && subtasks.length > 0),
@@ -272,6 +292,8 @@
   }
 </script>
 
+<svelte:window onkeydown={(event) => { if (event.key === "Escape" && isTouchDragging) void touchDrag.finish(false); }} />
+
 {#if !isRoot}
   <div
     draggable={!isEditing}
@@ -304,9 +326,9 @@
     {:else}
       <button
         type="button"
-        onclick={() => openTask()}
+        onclick={openFromTitle}
         class={cn(
-          "min-w-0 flex-1 truncate text-left leading-snug cursor-pointer",
+          "min-w-0 flex-1 truncate text-left leading-snug cursor-default",
           task.completed && "line-through opacity-75",
         )}
       >
@@ -360,8 +382,11 @@
         <span class="h-[2px] flex-1 rounded-full bg-primary"></span>
       </div>
     {/if}
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Task row supports the pointer drag gesture.) -->
     <div
-      draggable={!isEditing && !uiStore.isMobile}
+      draggable={false}
+
+      onmousedown={armDrag}
       oncontextmenu={(e) => {
         if (isTouchDragging || touchDrag.isPending()) e.preventDefault();
       }}
@@ -387,9 +412,8 @@
         }
       }}
       onpointerup={() => void touchDrag.finish()}
-      onpointercancel={() => void touchDrag.finish()}
-      ondragstart={handleDragStart}
-      ondragend={handleDragEnd}
+      onpointercancel={() => void touchDrag.finish(false)}
+      onlostpointercapture={() => { if (isTouchDragging) void touchDrag.finish(false); }}
       ondragenter={handleDragOver}
       ondragover={handleDragOver}
       ondragleave={handleDragLeave}
@@ -397,7 +421,7 @@
       role="listitem"
       class={cn(
         "relative flex items-start gap-2 rounded-md border border-transparent px-1.5 transition-[background-color,border-color,box-shadow]",
-        !isEditing && "select-none sm:select-auto",
+        !isEditing && "select-none",
         isCompactView
           ? cn(
               compact && !isPaper
@@ -454,9 +478,9 @@
               <div
                 role="presentation"
                 data-task-title
-                onclick={() => openTask()}
+                onclick={openFromTitle}
                 class={cn(
-                  "min-w-0 flex-1 text-left leading-snug cursor-pointer",
+                  "min-w-0 flex-1 text-left leading-snug cursor-default",
                   isFloatingCompact
                     ? "truncate group-data-[hovered=true]/task:whitespace-normal group-data-[hovered=true]/task:overflow-visible group-data-[hovered=true]/task:break-words group-has-[:focus-visible]/task:whitespace-normal group-has-[:focus-visible]/task:overflow-visible group-has-[:focus-visible]/task:break-words"
                     : "break-words",
@@ -469,9 +493,9 @@
               <button
                 type="button"
                 data-task-title
-                onclick={() => openTask()}
+                onclick={openFromTitle}
                 class={cn(
-                  "min-w-0 flex-1 text-left leading-snug cursor-pointer",
+                  "min-w-0 flex-1 text-left leading-snug cursor-default",
                   isFloatingCompact
                     ? "truncate group-data-[hovered=true]/task:whitespace-normal group-data-[hovered=true]/task:overflow-visible group-data-[hovered=true]/task:break-words group-has-[:focus-visible]/task:whitespace-normal group-has-[:focus-visible]/task:overflow-visible group-has-[:focus-visible]/task:break-words"
                     : "break-words",
@@ -569,6 +593,9 @@
           </div>
         {/if}
 
+        {#if !isEditing && task.notes && isHovered}
+          <p class="line-clamp-3 break-words px-1 text-xs text-muted-foreground">{task.notes}</p>
+        {/if}
         {#if !isEditing && hasMeta}
           <TaskMetaBadges
             {task}

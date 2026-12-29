@@ -83,8 +83,8 @@ describe('SqliteRepository', () => {
 		expect(taskInserts).toHaveLength(2);
 		expect(taskInserts[0].sql).toContain(', kind');
 		expect(taskInserts[0].sql).toContain('kind = excluded.kind');
-		expect(taskInserts[0].params.at(-1)).toBe('event');
-		expect(taskInserts[1].params.at(-1)).toBe('task');
+		expect(taskInserts[0].params.at(-2)).toBe('event');
+		expect(taskInserts[1].params.at(-2)).toBe('task');
 	});
 
 	it('rejects invalid backup payloads before running any SQL writes', async () => {
