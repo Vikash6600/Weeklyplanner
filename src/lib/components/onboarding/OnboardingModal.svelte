@@ -10,7 +10,7 @@
 	import Moon from 'lucide-svelte/icons/moon';
 	import Sun from 'lucide-svelte/icons/sun';
 	import X from 'lucide-svelte/icons/x';
-	import appLogo from '$lib/assets/weektodo-logo.png';
+	const appLogo = '/wisp/icon.svg';
 	import { Button } from '$lib/components/ui/button';
 	import {
 		Select,
@@ -81,7 +81,7 @@
 		>
 			<div class="flex items-center justify-between border-b px-5 py-3.5">
 				<div class="flex items-center gap-2.5">
-					<img src={appLogo} alt="WeekToDo" class="size-7 rounded-lg object-contain" />
+					<img src={appLogo} alt="Wisp" class="size-7 rounded-lg object-contain" />
 					<span class="text-xs font-medium text-muted-foreground">
 						{t('onboardingStepCounter')
 							.replace('{current}', String(step + 1))

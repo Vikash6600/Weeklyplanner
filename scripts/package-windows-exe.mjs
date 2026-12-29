@@ -17,7 +17,7 @@ if (!binary) throw new Error('Could not find the WeeklyTracker desktop binary.')
 
 const target = process.env.CARGO_BUILD_TARGET;
 const source = join(metadata.target_directory, ...(target ? [target] : []), 'release', binary.name + '.exe');
-const output = resolve('dist', 'WeeklyTracker.exe');
+const output = resolve('dist', 'Wisp.exe');
 mkdirSync(dirname(output), { recursive: true });
 copyFileSync(source, output);
 console.log('Windows executable saved to ' + output);

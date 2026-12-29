@@ -615,9 +615,9 @@ pub async fn sync_oauth_loopback(
             && code.as_ref().is_some_and(|c| !c.is_empty());
 
         let html_body = if is_ok {
-            "<!doctype html><html><body style=\"font-family:system-ui;text-align:center;padding:48px\"><h2>WeekToDo conectado a Google Drive</h2><p>Ya puedes cerrar esta ventana y volver a la app.</p></body></html>"
+            "<!doctype html><html><body style=\"font-family:system-ui;text-align:center;padding:48px\"><h2>Wisp conectado a Google Drive</h2><p>Ya puedes cerrar esta ventana y volver a la app.</p></body></html>"
         } else {
-            "<!doctype html><html><body style=\"font-family:system-ui;text-align:center;padding:48px\"><h2>No se pudo completar la autorización</h2><p>Vuelve a WeekToDo e inténtalo de nuevo.</p></body></html>"
+            "<!doctype html><html><body style=\"font-family:system-ui;text-align:center;padding:48px\"><h2>No se pudo completar la autorización</h2><p>Vuelve a Wisp e inténtalo de nuevo.</p></body></html>"
         };
 
         let http_resp = format!(

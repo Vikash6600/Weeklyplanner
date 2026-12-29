@@ -55,6 +55,7 @@ describe('Optional Google account', () => {
 		expect(await signInWithGoogle('desktop')).toEqual(profile);
 		const args = request.mock.calls[0][1] as { authUrlTemplate: string; expectedState: string };
 		const query = new URL(args.authUrlTemplate).searchParams;
+		expect(query.get('prompt')).toBe('select_account');
 		expect(query.get('scope')).toBe('openid email');
 		expect(query.get('state')).toBe(args.expectedState);
 		expect(query.get('code_challenge_method')).toBe('S256');

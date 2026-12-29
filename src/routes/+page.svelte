@@ -1,22 +1,18 @@
 <script lang="ts">
+	import WispPlanner from '$lib/components/WispPlanner.svelte';
+
+	let advanced = $state(localStorage.getItem('weeklytracker.workspace') === 'advanced');
+	function switchWorkspace(value: boolean) {
+		advanced = value;
+		localStorage.setItem('weeklytracker.workspace', value ? 'advanced' : 'wisp');
+	}
 	import { onMount } from 'svelte';
 	import { mcpStore } from '$lib/ai/mcp.svelte';
-	import AiAssistantDrawer from '$lib/components/ai/AiAssistantDrawer.svelte';
-	import ListsPanel from '$lib/components/lists/ListsPanel.svelte';
-	import ArchiveDialog from '$lib/components/navigation/ArchiveDialog.svelte';
 	import DeleteSpaceDialog from '$lib/components/navigation/DeleteSpaceDialog.svelte';
-	import MobileNavPill from '$lib/components/navigation/MobileNavPill.svelte';
 	import TagFilters from '$lib/components/tasks/TagFilters.svelte';
-	import TopNavbar from '$lib/components/navigation/TopNavbar.svelte';
-	import InteractiveTour from '$lib/components/onboarding/InteractiveTour.svelte';
-	import OnboardingModal from '$lib/components/onboarding/OnboardingModal.svelte';
-	import SearchCommandDialog from '$lib/components/search/SearchCommandDialog.svelte';
-	import SettingsSheet from '$lib/components/settings/SettingsSheet.svelte';
+
 	import RecurringDeleteDialog from '$lib/components/tasks/RecurringDeleteDialog.svelte';
-	import TaskDetailSheet from '$lib/components/tasks/TaskDetailSheet.svelte';
 	import ToastHost from '$lib/components/ui/toast/ToastHost.svelte';
-	import PrintPreviewDialog from '$lib/components/week/PrintPreviewDialog.svelte';
-	import WeekPanel from '$lib/components/week/WeekPanel.svelte';
 	import { initBackNavigation } from '$lib/domain/back-navigation';
 	import { todayDateKey } from '$lib/domain/dates';
 	import { syncBackendErrorReporting } from '$lib/domain/error-reporting';
@@ -166,12 +162,7 @@
 	function isEditableElement(target: EventTarget | null): boolean {
 		if (!(target instanceof HTMLElement)) return false;
 		const tag = target.tagName;
-		return (
-			tag === 'INPUT' ||
-			tag === 'TEXTAREA' ||
-			tag === 'SELECT' ||
-			target.isContentEditable
-		);
+		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 	}
 
 	function handleGlobalKeydown(event: KeyboardEvent) {
@@ -301,100 +292,156 @@
 	onblur={stopSplitResize}
 />
 
-<div class={cn('wisp-shell flex h-dvh flex-col overflow-hidden bg-background print:hidden', isResizing && 'select-none')}>
-	<TopNavbar />
-	<TagFilters />
-
-	{#if !uiStore.isMobile}
-		<main
-			bind:this={splitContainer}
-			class={cn(
-				'wisp-main flex min-h-0 flex-1 flex-col print:flex',
-				uiStore.uiStyle === 'paper' ? 'bg-background' : 'bg-muted/35 dark:bg-background'
-			)}
-		>
-			{#if uiStore.layoutMode === 'week'}
-				<div class="min-h-0 flex-1">
-					<WeekPanel mode={uiStore.weekViewMode} />
-				</div>
-			{:else if uiStore.layoutMode === 'lists'}
-				<div class="min-h-0 flex-1">
-					<ListsPanel />
-				</div>
-			{:else}
-				<div
-					class={cn(
-						'min-h-0',
-						!hasDraggedSplit &&
-							'transition-[flex-basis] duration-200 ease-out motion-reduce:transition-none'
-					)}
-					style="flex: 0 0 {uiStore.splitRatio * 100}%"
-				>
-					<WeekPanel mode={uiStore.weekViewMode} />
-				</div>
-				<div
-					role="separator"
-					aria-orientation="horizontal"
-					aria-label={t('resizePanels')}
-					onpointerdown={startSplitResize}
-					ondblclick={resetSplitRatio}
-					class={cn(
-						'group flex shrink-0 cursor-row-resize items-center justify-center bg-transparent print:hidden',
-						uiStore.uiStyle === 'paper' ? 'mx-4 h-7 sm:mx-6' : 'h-2.5'
-					)}
-				>
-					{#if uiStore.uiStyle === 'paper'}
-						<span
-							class={cn(
-								'h-px w-full bg-foreground/15 transition-colors group-hover:h-[2px] group-hover:bg-foreground/35',
-								isResizing && 'h-[2px] bg-primary/60'
-							)}
-						></span>
-					{:else}
-						<span
-							class={cn(
-								'h-1 w-12 rounded-full bg-border/80 transition-colors group-hover:bg-foreground/35',
-								isResizing && 'bg-primary/60'
-							)}
-						></span>
-					{/if}
-				</div>
-				<div class="min-h-0 flex-1">
-					<ListsPanel />
-				</div>
-			{/if}
-		</main>
+<div
+	class={cn(
+		'wisp-shell flex h-dvh flex-col overflow-hidden bg-background print:hidden',
+		isResizing && 'select-none'
+	)}
+>
+	{#if !advanced && !uiStore.tourOpen}
+		<WispPlanner workspace={() => switchWorkspace(true)} shortcut={handleGlobalKeydown} />
 	{:else}
-		<main
-			class={cn(
-				'flex min-h-0 flex-1 flex-col print:hidden',
-				uiStore.uiStyle === 'paper' ? 'bg-background' : 'bg-muted/35 dark:bg-background'
-			)}
-		>
-			{#if uiStore.mobileTab === 'week'}
-				<div class="min-h-0 flex-1">
-					<WeekPanel mode={uiStore.weekViewMode} />
-				</div>
-			{:else}
-				<div class="min-h-0 flex-1">
-					<ListsPanel />
-				</div>
-			{/if}
-		</main>
+		{#await import('$lib/components/navigation/TopNavbar.svelte') then module}
+			<module.default onWisp={() => switchWorkspace(false)} />
+		{/await}
+		<TagFilters />
 
-		<MobileNavPill />
+		{#if !uiStore.isMobile}
+			<main
+				bind:this={splitContainer}
+				class={cn(
+					'wisp-main flex min-h-0 flex-1 flex-col print:flex',
+					uiStore.uiStyle === 'paper' ? 'bg-background' : 'bg-muted/35 dark:bg-background'
+				)}
+			>
+				{#if uiStore.layoutMode === 'week'}
+					<div class="min-h-0 flex-1">
+						{#await import('$lib/components/week/WeekPanel.svelte') then module}
+							<module.default mode={uiStore.weekViewMode} />
+						{/await}
+					</div>
+				{:else if uiStore.layoutMode === 'lists'}
+					<div class="min-h-0 flex-1">
+						{#await import('$lib/components/lists/ListsPanel.svelte') then module}
+							<module.default />
+						{/await}
+					</div>
+				{:else}
+					<div
+						class={cn(
+							'min-h-0',
+							!hasDraggedSplit &&
+								'transition-[flex-basis] duration-200 ease-out motion-reduce:transition-none'
+						)}
+						style="flex: 0 0 {uiStore.splitRatio * 100}%"
+					>
+						{#await import('$lib/components/week/WeekPanel.svelte') then module}
+							<module.default mode={uiStore.weekViewMode} />
+						{/await}
+					</div>
+					<div
+						role="separator"
+						aria-orientation="horizontal"
+						aria-label={t('resizePanels')}
+						onpointerdown={startSplitResize}
+						ondblclick={resetSplitRatio}
+						class={cn(
+							'group flex shrink-0 cursor-row-resize items-center justify-center bg-transparent print:hidden',
+							uiStore.uiStyle === 'paper' ? 'mx-4 h-7 sm:mx-6' : 'h-2.5'
+						)}
+					>
+						{#if uiStore.uiStyle === 'paper'}
+							<span
+								class={cn(
+									'h-px w-full bg-foreground/15 transition-colors group-hover:h-[2px] group-hover:bg-foreground/35',
+									isResizing && 'h-[2px] bg-primary/60'
+								)}
+							></span>
+						{:else}
+							<span
+								class={cn(
+									'h-1 w-12 rounded-full bg-border/80 transition-colors group-hover:bg-foreground/35',
+									isResizing && 'bg-primary/60'
+								)}
+							></span>
+						{/if}
+					</div>
+					<div class="min-h-0 flex-1">
+						{#await import('$lib/components/lists/ListsPanel.svelte') then module}
+							<module.default />
+						{/await}
+					</div>
+				{/if}
+			</main>
+		{:else}
+			<main
+				class={cn(
+					'flex min-h-0 flex-1 flex-col print:hidden',
+					uiStore.uiStyle === 'paper' ? 'bg-background' : 'bg-muted/35 dark:bg-background'
+				)}
+			>
+				{#if uiStore.mobileTab === 'week'}
+					<div class="min-h-0 flex-1">
+						{#await import('$lib/components/week/WeekPanel.svelte') then module}
+							<module.default mode={uiStore.weekViewMode} />
+						{/await}
+					</div>
+				{:else}
+					<div class="min-h-0 flex-1">
+						{#await import('$lib/components/lists/ListsPanel.svelte') then module}
+							<module.default />
+						{/await}
+					</div>
+				{/if}
+			</main>
+
+			{#await import('$lib/components/navigation/MobileNavPill.svelte') then module}
+				<module.default />
+			{/await}
+		{/if}
 	{/if}
-
-	<TaskDetailSheet />
+	{#if uiStore.selectedTaskId}
+		{#await import('$lib/components/tasks/TaskDetailSheet.svelte') then module}
+			<module.default />
+		{/await}
+	{/if}
 	<RecurringDeleteDialog />
 	<DeleteSpaceDialog />
-	<ArchiveDialog />
-	<SearchCommandDialog />
-	<AiAssistantDrawer />
-	<SettingsSheet />
-	<OnboardingModal />
-	<InteractiveTour />
+	{#if uiStore.archiveOpen}
+		{#await import('$lib/components/navigation/ArchiveDialog.svelte') then module}
+			<module.default />
+		{/await}
+	{/if}
+	{#if uiStore.searchOpen}
+		{#await import('$lib/components/search/SearchCommandDialog.svelte') then module}
+			<module.default />
+		{/await}
+	{/if}
+	{#if uiStore.aiOpen}
+		{#await import('$lib/components/ai/AiAssistantDrawer.svelte') then module}
+			<module.default />
+		{/await}
+	{/if}
+	{#if uiStore.settingsOpen}
+		{#await import('$lib/components/settings/SettingsSheet.svelte') then module}
+			<module.default />
+		{/await}
+	{/if}
+	{#if uiStore.onboardingOpen}
+		{#await import('$lib/components/onboarding/OnboardingModal.svelte') then module}
+			<module.default />
+		{/await}
+	{/if}
+	{#if uiStore.tourOpen}
+		{#await import('$lib/components/onboarding/InteractiveTour.svelte') then module}
+			<module.default />
+		{/await}
+	{/if}
 	<ToastHost />
 </div>
 
-<PrintPreviewDialog />
+{#if uiStore.printPreviewOpen}
+	{#await import('$lib/components/week/PrintPreviewDialog.svelte') then module}
+		<module.default />
+	{/await}
+{/if}

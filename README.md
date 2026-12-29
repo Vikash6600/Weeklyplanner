@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="./src/lib/assets/weektodo-logo.png" alt="WeekToDo v3 Logo" width="104" height="104" />
+  <img src="./static/wisp/icon.svg" alt="Wisp Logo" width="104" height="104" />
 
-  <h1>WeekToDo v3</h1>
+  <h1>Wisp</h1>
 
   <p>
     <strong>A minimalist, local-first weekly planner and task manager designed for calm, focused work.</strong>
@@ -32,7 +32,7 @@
 
 <br />
 
-WeekToDo v3 helps you organize your week and personal projects without clutter, mandatory accounts, or cloud lock-in. All tasks, lists, schedules, and recurring series live locally in **SQLite** on your device — fast offline, privacy-respecting, and adaptable to desktop and mobile from one unified codebase.
+Wisp helps you organize your week and personal projects without clutter, mandatory accounts, or cloud lock-in. All tasks, lists, schedules, and recurring series live locally in **SQLite** on your device — fast offline, privacy-respecting, and adaptable to desktop and mobile from one unified codebase.
 
 ---
 
@@ -97,10 +97,13 @@ WeekToDo v3 helps you organize your week and personal projects without clutter, 
 - **Node.js 22+** and **`pnpm`**
 - **Rust & Cargo** (`rustup`) for building and running the native Tauri v2 runtime
 
+Wisp builds on WeekToDo v3. Wisp opens in Overview with the week and task lists together. Use Settings → Advanced workspace for time blocks, spaces, and board tools. Select Wisp in the toolbar to return. Both views use the same planner data.
+
 ### Commands
 
 ```bash
 # Install dependencies
+
 pnpm install
 
 # Run SvelteKit sync & TypeScript / Svelte diagnostics
@@ -130,6 +133,16 @@ Sign-in requests `openid email`. **Settings → Sync → Google Drive** separate
 
 Signing out removes the local account and Google tokens and stops Drive sync. It keeps the local tasks, remote files and Drive owner binding. It does not revoke Google's grant or stop other sync providers. The existing sync implementation stores Drive credentials and any remembered sync passphrase in the app's local webview storage. Protect the OS profile. Browser preview and mobile continue to work locally without desktop OAuth.
 
+### Local Windows release
+
+Run `pnpm build:windows` to create the portable app, a per-user installer, and SHA-256 checksums under `dist`. Run `pnpm build:exe` for only the portable app. Quit Wisp from the tray before replacing an open executable. These commands disable updater artifacts and the upstream update feed. They neither publish nor sign releases.
+
+The Windows build script looks for the compiler in `%LOCALAPPDATA%\Wisp\Rust-1.101.0\bin`, then falls back to Cargo on PATH. It uses the existing app identifier and database, so the earlier WeeklyTracker and Wisp share data. Keep only one running at a time.
+
+For a Google-enabled build, set `WISP_GOOGLE_DESKTOP_JSON` to the absolute path of the downloaded Google Desktop client JSON outside the repository before running the build. The build reads the installed client fields only. Never use web application secrets or service account keys. People using the resulting app choose Continue with Google on first launch or open Wisp → Account. Google displays the actual account chooser in the system browser. Signing in alone does not enable Drive sync. An unconfigured build supports offline use.
+
+Open the Wisp menu for search, AI, time blocks, board management, backup and restore under Data, archive, and print. The toolbar in the advanced workspace returns to Wisp.
+
 ### Windows native build for local QA
 
 Install the MSVC C++ desktop workload and a Windows SDK through Visual Studio Installer, then install the official Rust stable MSVC toolchain. Windows also needs WebView2. Use the [Tauri prerequisites guide](https://v2.tauri.app/start/prerequisites/).
@@ -138,4 +151,4 @@ Run `pnpm build:desktop` for an unpackaged executable in `src-tauri/target/relea
 
 ### Single Windows executable
 
-Run `pnpm build:exe` on Windows with Rust, the MSVC C++ workload, and a Windows SDK installed. After the native release build succeeds, the command copies the executable to `dist/WeeklyTracker.exe`. Distribute that file. It includes the frontend assets and stores planner data in the Windows user profile. The target PC needs the Microsoft Edge WebView2 Runtime. Configure the Desktop OAuth client before building if the executable should offer Google sign-in.
+Run `pnpm build:exe` on Windows with Rust, the MSVC C++ workload, and a Windows SDK installed. After the native release build succeeds, the command copies the executable to `dist/Wisp.exe`. Distribute that file. It includes the frontend assets and stores planner data in the Windows user profile. The target PC needs the Microsoft Edge WebView2 Runtime. Configure the Desktop OAuth client before building if the executable should offer Google sign-in.

@@ -185,6 +185,10 @@
 		});
 	});
 
+	function focusSheet(node: HTMLElement) {
+		node.focus({ preventScroll: true });
+	}
+
 	function handleWindowKeydown(event: KeyboardEvent) {
 		if (event.key === 'Escape' && uiStore.selectedTaskId !== null) {
 			if (
@@ -305,6 +309,8 @@
 
 		<div
 			role="dialog"
+			tabindex="-1"
+			use:focusSheet
 			aria-modal="true"
 			aria-label={t('taskLabel')}
 			data-tour="task-detail-sheet"

@@ -206,13 +206,13 @@ pub fn run() {
             use tauri::menu::{Menu, MenuItem};
             use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 
-            let show_item = MenuItem::with_id(app, "show", "Abrir WeekToDo", true, None::<&str>)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Salir", true, None::<&str>)?;
+            let show_item = MenuItem::with_id(app, "show", "Open Wisp", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit Wisp", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
 
             let mut tray_builder = TrayIconBuilder::with_id("main-tray")
                 .menu(&menu)
-                .tooltip("WeekToDo")
+                .tooltip("Wisp")
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "show" => show_main_window(app),

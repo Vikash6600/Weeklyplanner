@@ -1,4 +1,5 @@
 <script lang="ts">
+	let { onWisp }: { onWisp: () => void } = $props();
 	import { DropdownMenu } from 'bits-ui';
 	import CalendarDays from 'lucide-svelte/icons/calendar-days';
 	import ChevronDown from 'lucide-svelte/icons/chevron-down';
@@ -381,6 +382,7 @@
 			</DropdownMenu.Root>
 		</div>
 
+		<button data-no-drag class="rounded-lg px-2 py-1 text-xs font-semibold hover:bg-accent" onclick={onWisp}>Wisp</button>
 		<Button data-no-drag variant="outline" size="icon" class="wisp-settings size-8 rounded-xl"
 			aria-label={t('settings')} title={t('settings')} onclick={() => uiStore.toggleSettings()}>
 			<Settings class="size-4" />

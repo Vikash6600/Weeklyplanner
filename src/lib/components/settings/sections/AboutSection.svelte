@@ -4,7 +4,7 @@
 	import Heart from 'lucide-svelte/icons/heart';
 	import RefreshCw from 'lucide-svelte/icons/refresh-cw';
 	import Zap from 'lucide-svelte/icons/zap';
-	import appLogo from '$lib/assets/weektodo-logo.png';
+	const appLogo = '/wisp/icon.svg';
 	import { Button } from '$lib/components/ui/button';
 	import { Switch } from '$lib/components/ui/switch';
 	import { APP_INFO } from '$lib/domain/app-info';

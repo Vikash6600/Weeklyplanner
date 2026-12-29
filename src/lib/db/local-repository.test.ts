@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LocalRepository } from './local-repository';
 import { createCommandBus } from '$lib/commands';
-import type { BackupPayload } from '$lib/domain/backup';
+import { parseBackupJson, type BackupPayload } from '$lib/domain/backup';
 
 function createMemoryStorage(): Storage {
 	const store = new Map<string, string>();
@@ -48,6 +48,37 @@ describe('LocalRepository', () => {
 				writable: true
 			});
 		}
+	});
+
+	it('restores Wisp tags, notes, list color and completed children into a clean profile', async () => {
+		const source = new LocalRepository();
+		await source.init();
+		const list = await source.createTaskList({ title: 'Personal', color: '#94ebce' });
+		const task = await source.createTask({
+			title: 'Weekend',
+			listId: list.id,
+			tags: ['Trip'],
+			notes: 'Check weather'
+		});
+		const child = await source.createTask({ title: 'Tickets', parentId: task.id });
+		await source.toggleTaskCompleted(child.id, true);
+		const backup = await source.exportBackupData();
+		localStorage.clear();
+		const target = new LocalRepository();
+		await target.init();
+		await target.importBackupData(parseBackupJson(JSON.stringify(backup)));
+		expect(await target.getTaskById(task.id)).toMatchObject({
+			listId: list.id,
+			tags: ['Trip'],
+			notes: 'Check weather'
+		});
+		expect(await target.getTaskById(child.id)).toMatchObject({
+			parentId: task.id,
+			completed: true
+		});
+		expect((await target.exportBackupData()).lists.find((l) => l.id === list.id)?.color).toBe(
+			'#94ebce'
+		);
 	});
 
 	it('preserves state.meta across init() reloads', async () => {

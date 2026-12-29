@@ -1,3 +1,4 @@
+import { syncDailyMobileReminders } from '$lib/domain/notifications';
 import { isTauriRuntime } from '$lib/db';
 import type { AccentColorId } from '$lib/domain/colors';
 import { todayDateKey, type TimeFormat } from '$lib/domain/dates';
@@ -512,13 +513,11 @@ class UiStore {
 	}
 
 	syncDailyReminders() {
-		void import('$lib/domain/notifications').then(({ syncDailyMobileReminders }) =>
-			syncDailyMobileReminders({
-				enabled: this.dailyReminderEnabled,
-				time: this.dailyReminderTime,
-				visibleDays: this.visibleDays
-			})
-		);
+		void syncDailyMobileReminders({
+			enabled: this.dailyReminderEnabled,
+			time: this.dailyReminderTime,
+			visibleDays: this.visibleDays
+		});
 	}
 
 	setDailyReminderEnabled(enabled: boolean) {

@@ -29,6 +29,17 @@ export default defineConfig(({ mode }) => {
 		optimizeDeps: {
 			exclude: ['@sentry/sveltekit']
 		},
+		build: {
+			rollupOptions: {
+				output: {
+					onlyExplicitManualChunks: true,
+					manualChunks(id: string) {
+						if (id.includes('/src/lib/i18n/locales/'))
+							return 'language-' + id.split('/').pop()?.split('.')[0];
+					}
+				}
+			}
+		},
 		clearScreen: false,
 		server: {
 			port: 1420,

@@ -28,7 +28,7 @@ export type Locale =
 	| 'zh';
 export type TranslationKey = keyof typeof en;
 
-export const DEFAULT_LOCALE: Locale = 'es';
+export const DEFAULT_LOCALE: Locale = 'en';
 const LOCALE_STORAGE_KEY = 'weektodo_locale';
 
 export const LANGUAGE_OPTIONS: { id: Locale; label: string }[] = [

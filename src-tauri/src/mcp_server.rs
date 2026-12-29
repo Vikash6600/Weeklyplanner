@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 #[cfg(desktop)]
 use tauri::Manager;
 
-#[cfg(desktop)]
+#[cfg(all(desktop, unix))]
 use std::io::Read;
 #[cfg(desktop)]
 use std::net::{TcpListener, TcpStream};
@@ -91,6 +91,9 @@ fn build_status(running: bool, port: u16, token: String) -> McpStatus {
 #[cfg(desktop)]
 fn generate_random_hex_token() -> String {
     let mut bytes = [0u8; 16];
+    #[cfg(not(unix))]
+    let filled = false;
+    #[cfg(unix)]
     let mut filled = false;
     #[cfg(unix)]
     {
@@ -539,7 +542,7 @@ fn handle_connection(
                             "jsonrpc": "2.0",
                             "id": id,
                             "result": {
-                                "content": [{ "type": "text", "text": format!("Timeout waiting for WeekToDo frontend to execute tool '{}'", tool_name) }],
+                                "content": [{ "type": "text", "text": format!("Timeout waiting for Wisp frontend to execute tool '{}'", tool_name) }],
                                 "isError": true
                             }
                         })

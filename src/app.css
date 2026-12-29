@@ -517,3 +517,13 @@
 	.wisp-glass[open] { animation: wisp-dialog-in .2s cubic-bezier(.2,.8,.2,1); }
 	@keyframes wisp-dialog-in { from { opacity: 0; transform: translateY(6px); } }
 }
+
+:root[data-wisp] .wisp-shell :is(.wisp-tools,[role="dialog"][aria-modal="true"]:not(.fixed),[role="dialog"] > .bg-card) {
+ border-radius: 24px;
+ background: linear-gradient(145deg,#ffffff0e,transparent 60%),color-mix(in srgb,var(--wisp-panel) 92%,transparent);
+ box-shadow:inset 0 1px #ffffff28,0 24px 70px #03101f44;
+ backdrop-filter:blur(28px) saturate(1.3);
+}
+:root[data-wisp] .wisp-tools :is([data-tour="week-panel"],[data-tour="board-panel"]){background:transparent}
+:root[data-wisp] [role="dialog"] :is(input:not([type=checkbox],[type=radio]),textarea,select){border-radius:12px}
+:root[data-wisp] [role="dialog"].fixed.inset-0{background: #04092055;backdrop-filter:blur(8px)}

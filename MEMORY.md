@@ -59,3 +59,11 @@ Quick reference for AI agents and developers on where features live and how non-
 - Tags are optional task fields stored as JSON in SQLite migration 004 and as arrays in browser storage, backups, and task sync payloads. Tag edits flow through planner actions.
 - `TagFilters.svelte` applies an any-match tag filter to the planner lists, time blocks, and board. `TaskTags.svelte` is shared by quick creation and task details.
 - Desktop task rows start a pointer drag on the second mouse press. Touch uses the same drop logic after a long press. Escape and pointer cancellation discard the drop.
+
+### Wisp default workspace
+
+- `WispPlanner.svelte` hosts the same-origin `static/wisp/index.html` view to isolate the approved design's document styles, canvas and native dialogs. `connect.js` accepts snapshots from `stores/planner/wisp.ts` and delegates writes to the planner and command bus. Never load prototype sample data or a second task store.
+- Settings → Advanced workspace restores the original navigation and full planner tools. The Wisp button returns to the new layout. Recurring tasks, events and linked items open the full editor.
+
+- `WispTools.svelte` hosts existing WeekPanel, ListsPanel, SpaceMenuContent and GoogleAccount views. `static/wisp/locale.js` translates fixed UI text only. Keep numeric day indexes stable when filtering visible weekdays so drag destinations and saved sizes remain correct.
+- Local releases use `scripts/windows-release.mjs` with the portable config for both standalone and NSIS builds. Preserve the existing app identifier and SQLite filename when changing display branding. OAuth is optional and prompts the system browser to choose an account.

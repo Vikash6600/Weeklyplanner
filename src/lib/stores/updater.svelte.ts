@@ -29,7 +29,7 @@ class UpdaterStore {
 	private pendingUpdate: PendingUpdate = null;
 
 	get isSupported(): boolean {
-		return isTauriRuntime() && !isMobileUserAgent();
+		return import.meta.env.VITE_WISP_LOCAL_RELEASE !== 'true' && isTauriRuntime() && !isMobileUserAgent();
 	}
 
 	async checkForUpdates(options?: { silent?: boolean }): Promise<boolean> {

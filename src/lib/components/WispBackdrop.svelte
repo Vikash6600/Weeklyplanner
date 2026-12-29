@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { wispThemes, WISP_THEME_KEY } from '$lib/domain/wisp-themes';
 	
-	let name = $state(typeof localStorage === 'undefined' ? null : localStorage.getItem(WISP_THEME_KEY));
+	let name = $state(typeof localStorage === 'undefined' ? null : (localStorage.getItem(WISP_THEME_KEY) ?? (localStorage.getItem('weeklytracker.workspace') === 'advanced' ? null : 'Aurora')));
 	const theme = $derived(wispThemes.find((option) => option.name === name));
 	let canvas: HTMLCanvasElement;
 
@@ -11,7 +11,7 @@
 	});
 
 	function applySavedTheme() {
-		name = localStorage.getItem(WISP_THEME_KEY);
+		name = (localStorage.getItem(WISP_THEME_KEY) ?? (localStorage.getItem('weeklytracker.workspace') === 'advanced' ? null : 'Aurora'));
 	}
 
 	function paint(node: HTMLCanvasElement, landscape: NonNullable<(typeof wispThemes)[number]['landscape']>) {
