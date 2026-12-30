@@ -18,8 +18,9 @@
 <div class=prefs>
 <div class=prefNav role=group aria-label="Settings sections">
 <button id=lookBtn aria-controls=looks data-action="themes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>Themes</button>
+<button type="button" id="account" aria-haspopup="dialog">Account</button>
 <button id=syncBtn aria-controls=syncPanel data-action="sync"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19H6a5 5 0 0 1-1-10 7 7 0 0 1 13.6 1A4.5 4.5 0 0 1 18 19h-2M12 21V11m-4 4 4-4 4 4"/></svg>Cloud sync</button></div>
-<div class=prefContent><div class="row toolLinks"><button id=account>Account</button><button id=more>All settings</button><button id=workspace>Advanced workspace</button></div>
+<div class=prefContent><div class="row toolLinks"><button id=workspace>Switch to Weekly Planner</button></div>
 <div id=looks><div class=row><h2>Themes</h2><small class=end id=currentTheme></small></div><div id=family><button data-action="glass">Glass</button><button data-action="solid">Solid</button></div><div id=choices></div><small id=saveNote>Choose a theme to apply it instantly on this device.</small></div>
 <div id=syncPanel hidden><h2>Cloud sync</h2>
 <div class=syncCard><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19H6a5 5 0 0 1-1-10 7 7 0 0 1 13.6 1A4.5 4.5 0 0 1 18 19h-2M12 21V11m-4 4 4-4 4 4"/></svg><h3>Saved on this device</h3><small id=storageSummary></small></div>

@@ -382,7 +382,7 @@
 			</DropdownMenu.Root>
 		</div>
 
-		<button data-no-drag class="rounded-lg px-2 py-1 text-xs font-semibold hover:bg-accent" onclick={onWisp}>Wisp</button>
+		<button data-no-drag class="rounded-lg px-2 py-1 text-xs font-semibold hover:bg-accent" onclick={onWisp}>Switch to Wisp</button>
 		<Button data-no-drag variant="outline" size="icon" class="wisp-settings size-8 rounded-xl"
 			aria-label={t('settings')} title={t('settings')} onclick={() => uiStore.toggleSettings()}>
 			<Settings class="size-4" />

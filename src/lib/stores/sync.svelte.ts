@@ -18,6 +18,7 @@ interface StoredSyncConfig {
 	profile: GoogleProfile | null;
 	driveOwner: string;
 	enabled: boolean;
+	googleAutoSync: boolean;
 	provider: SyncProviderId | null;
 	folderPath: string;
 	webdavUrl: string;
@@ -39,6 +40,7 @@ function defaultConfig(): StoredSyncConfig {
 		profile: null,
 		driveOwner: '',
 		enabled: false,
+		googleAutoSync: true,
 		provider: null,
 		folderPath: '',
 		webdavUrl: '',
@@ -70,6 +72,7 @@ function readStoredConfig(): StoredSyncConfig {
 				? parsed.profile : null,
 			driveOwner: typeof parsed.driveOwner === 'string' ? parsed.driveOwner : '',
 			enabled: Boolean(parsed.enabled),
+			googleAutoSync: parsed.googleAutoSync !== false,
 			provider,
 			folderPath: typeof parsed.folderPath === 'string' ? parsed.folderPath : '',
 			webdavUrl: typeof parsed.webdavUrl === 'string' ? parsed.webdavUrl : '',
@@ -153,6 +156,22 @@ class SyncStore {
 	}
 
 	enabled = $state<boolean>(this.initialConfig.enabled);
+	googleAutoSync = $state(this.initialConfig.googleAutoSync);
+
+	get autoSyncEnabled() {
+		return this.enabled && (this.provider !== 'google_drive' || this.googleAutoSync);
+	}
+
+	setGoogleAutoSync(enabled: boolean) {
+		this.googleAutoSync = enabled;
+		if (!enabled && this.provider === 'google_drive') {
+			if (this.debounceTimer) clearTimeout(this.debounceTimer);
+			this.debounceTimer = null;
+			this.pendingResync = false;
+		}
+		this.persistConfig();
+		if (enabled && this.provider === 'google_drive') this.notifyLocalMutation();
+	}
 	provider = $state<SyncProviderId | null>(this.initialConfig.provider);
 	folderPath = $state<string>(this.initialConfig.folderPath);
 
@@ -189,6 +208,7 @@ class SyncStore {
 			profile: this.profile,
 			driveOwner: this.driveOwner,
 			enabled: this.enabled,
+			googleAutoSync: this.googleAutoSync,
 			provider: this.provider,
 			folderPath: this.folderPath,
 			webdavUrl: this.webdavUrl,
@@ -251,7 +271,7 @@ class SyncStore {
 			if (Number.isFinite(ts) && ts > 0) this.lastSyncedAt = ts;
 		}
 		await this.refreshPendingOps();
-		if (this.enabled) {
+		if (this.autoSyncEnabled) {
 			await this.syncNow();
 		}
 	}
@@ -266,7 +286,7 @@ class SyncStore {
 
 	notifyLocalMutation() {
 		void this.refreshPendingOps();
-		if (!this.enabled) return;
+		if (!this.autoSyncEnabled) return;
 		if (this.isSyncing) {
 			this.pendingResync = true;
 			return;
@@ -323,16 +343,34 @@ class SyncStore {
 		return this.syncNow();
 	}
 
+	async signInAndSync(): Promise<boolean> {
+		await this.connectGoogleDrive(
+			this.gdriveClientId,
+			this.gdriveClientSecret,
+			this.provider === 'google_drive' ? this.passphrase : '',
+			true
+		);
+		return this.profile !== null && this.isGoogleConnected;
+	}
+
 	async connectGoogleDrive(
 		clientId: string,
 		clientSecret: string,
-		passphrase: string
+		passphrase: string,
+		fromSignIn = false
 	): Promise<boolean> {
 		if (this.signingIn || this.isSyncing) return false;
+		const attempt = ++this.attempt;
+		if (fromSignIn) this.signingIn = true;
+		this.accountError = null;
 		this.isSyncing = true;
 		this.lastError = null;
 		try {
 			const tokens = await authorizeGoogleDrive(clientId, clientSecret);
+			if (fromSignIn && attempt !== this.attempt) {
+				this.isSyncing = false;
+				return false;
+			}
 			if (this.profile && this.profile.sub !== tokens.profile.sub) {
 				throw new Error('Choose the same Google account you used to sign in.');
 			}
@@ -350,10 +388,15 @@ class SyncStore {
 			this.passphrase = passphrase;
 			this.enabled = true;
 			this.persistConfig();
+			this.signingIn = false;
 			this.isSyncing = false;
 			return this.syncNow();
 		} catch (err) {
-			this.lastError = err instanceof Error ? err.message : String(err);
+			if (!fromSignIn || attempt === this.attempt) {
+				this.lastError = err instanceof Error ? err.message : String(err);
+				if (fromSignIn) this.accountError = 'googleLoginFailed';
+			}
+			this.signingIn = false;
 			this.isSyncing = false;
 			return false;
 		}
@@ -407,7 +450,7 @@ class SyncStore {
 		} finally {
 			this.isSyncing = false;
 			this.syncProgress = null;
-			if (this.pendingResync && this.enabled) {
+			if (this.pendingResync && this.autoSyncEnabled) {
 				this.pendingResync = false;
 				this.notifyLocalMutation();
 			}

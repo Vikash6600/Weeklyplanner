@@ -1,76 +1,48 @@
 <script lang="ts">
-	import { t } from '$lib/i18n';
-	import { uiStore as ui } from '$lib/stores/ui.svelte';
-	import { plannerStore as planner } from '$lib/stores/planner.svelte';
-	import { syncStore } from '$lib/stores/sync.svelte';
-	import WeekDatePicker from './week/WeekDatePicker.svelte';
-	import SpaceMenuContent from './navigation/SpaceMenuContent.svelte';
-	import GoogleAccount from './GoogleAccount.svelte';
+	import { isTauriRuntime } from '$lib/db';
+	import { isMobileTauriRuntime } from '$lib/domain/notifications';
 	import { pushBackLayer } from '$lib/domain/back-navigation';
+	import { t } from '$lib/i18n';
+	import { syncStore } from '$lib/stores/sync.svelte';
+	import GoogleAccount from './GoogleAccount.svelte';
 	import X from 'lucide-svelte/icons/x';
-	import ChevronLeft from 'lucide-svelte/icons/chevron-left';
-	import ChevronRight from 'lucide-svelte/icons/chevron-right';
-	import Search from 'lucide-svelte/icons/search';
-	import Sparkles from 'lucide-svelte/icons/sparkles';
-	import CalendarClock from 'lucide-svelte/icons/calendar-clock';
-	import LayoutGrid from 'lucide-svelte/icons/layout-grid';
-	import UserRound from 'lucide-svelte/icons/user-round';
-	import Archive from 'lucide-svelte/icons/archive';
-	import Printer from 'lucide-svelte/icons/printer';
-	import Settings from 'lucide-svelte/icons/settings';
-	import Database from 'lucide-svelte/icons/database';
-	import Cloud from 'lucide-svelte/icons/cloud';
-	import Eye from 'lucide-svelte/icons/eye';
-	import EyeOff from 'lucide-svelte/icons/eye-off';
-	import Folder from 'lucide-svelte/icons/folder';
-	import RotateCcw from 'lucide-svelte/icons/rotate-ccw';
 
 	let { workspace }: { workspace: () => void } = $props();
-	type Panel = 'menu' | 'account' | 'blocks' | 'board' | 'spaces';
+	type Panel = 'menu' | 'account' | 'sync';
 	let panel = $state<Panel | null>(null);
 	let surface = $state<HTMLElement>();
-	const wide = $derived(panel === 'blocks' || panel === 'board');
-	const labels = $derived({
-		menu: 'Wisp',
-		account: t('accountTitle'),
-		blocks: t('viewBlocksFull'),
-		board: t('layoutLists'),
-		spaces: t('archivedSpacesTab')
-	});
+	let passphrase = $state('');
+	const supported = isTauriRuntime() && !isMobileTauriRuntime();
+	const connected = $derived(syncStore.provider === 'google_drive' && syncStore.isGoogleConnected);
+	const active = $derived(connected && syncStore.enabled);
+	const title = $derived(panel === 'account' ? t('accountTitle') : panel === 'sync' ? 'Google Drive sync' : 'Wisp');
+
 	export function open(next: Panel = 'menu') {
+		if (next === 'sync') passphrase = syncStore.provider === 'google_drive' ? syncStore.passphrase : '';
 		panel = next;
 	}
+
 	function close() {
-		if (panel === 'account') syncStore.cancelSignIn();
+		if (panel === 'account' && syncStore.signingIn) syncStore.cancelSignIn();
+		passphrase = '';
 		panel = null;
 	}
-	function run(action: () => void) {
-		close();
-		action();
+
+	function enableDrive() {
+		if (connected) return syncStore.configureGoogleDrivePassphrase(passphrase);
+		return syncStore.connectGoogleDrive(syncStore.gdriveClientId, syncStore.gdriveClientSecret, passphrase);
 	}
-	function back() {
-		if (panel === 'account') syncStore.cancelSignIn();
-		panel = panel === 'menu' ? null : 'menu';
-	}
+
 	$effect(() => {
 		if (!panel) return;
 		surface?.focus();
-		return pushBackLayer('wisp-tools', back);
+		return pushBackLayer('wisp-tools', close);
 	});
-	function keys(e: KeyboardEvent) {
-		if (
-			!panel ||
-			ui.selectedTaskId ||
-			ui.settingsOpen ||
-			ui.searchOpen ||
-			ui.aiOpen ||
-			e.defaultPrevented
-		)
-			return;
-		if (e.key === 'Escape') {
-			e.preventDefault();
-			back();
-		}
+
+	function keys(event: KeyboardEvent) {
+		if (!panel || event.defaultPrevented || event.key !== 'Escape') return;
+		event.preventDefault();
+		close();
 	}
 </script>
 
@@ -78,126 +50,71 @@
 {#if panel}
 	<div class="fixed inset-0 z-30 grid place-items-center bg-black/25 p-3 backdrop-blur-sm">
 		<button class="absolute inset-0" aria-label={t('close')} onclick={close}></button>
-		<div
-			bind:this={surface}
-			tabindex="-1"
-			role="dialog"
-			aria-modal="true"
-			aria-label={labels[panel]}
-			class="wisp-tools relative flex max-h-[95dvh] w-full flex-col overflow-hidden rounded-3xl border text-foreground outline-none {wide
-				? 'h-full'
-				: 'max-w-md'}"
-		>
-			<header class="flex flex-wrap items-center gap-2 border-b p-3">
-				{#if panel !== 'menu'}<button aria-label={t('moreOptions')} onclick={back}>
-						<ChevronLeft size={18} />
-					</button>{/if}
-				<h2 class="font-semibold text-lg">{labels[panel]}</h2>
-				{#if panel === 'blocks'}
-					<button aria-label={t('prevWeek')} onclick={() => planner.prevWeek()}>
-						<ChevronLeft size={16} />
-					</button>
-					<WeekDatePicker />
-					<button aria-label={t('nextWeek')} onclick={() => planner.nextWeek()}>
-						<ChevronRight size={16} />
-					</button>
-					<button onclick={() => planner.goToToday()}>{t('today')}</button>
-				{:else if panel === 'board'}
-					<button onclick={() => open('spaces')}><Folder size={16} />{labels.spaces}</button>
-				{/if}
-				<button class="ml-auto" aria-label={t('close')} onclick={close}><X size={18} /></button>
+		<div bind:this={surface} tabindex="-1" role="dialog" aria-modal="true" aria-label={title}
+			class="wisp-tools relative flex max-h-[95dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border text-foreground outline-none">
+			<header class="flex items-center justify-between gap-2 border-b p-4">
+				<h2 class="text-lg font-semibold">{title}</h2>
+				<button class="rounded-lg p-1.5 hover:bg-accent" aria-label={t('close')} onclick={close}>
+					<X size={18} />
+				</button>
 			</header>
-			{#if panel === 'blocks'}
-				<div class="min-h-0 flex-1">
-					{#await import('$lib/components/week/WeekPanel.svelte') then module}
-						<module.default mode="blocks" />
-					{/await}
-				</div>
-			{:else if panel === 'board'}
-				<div class="min-h-0 flex-1">
-					{#await import('$lib/components/lists/ListsPanel.svelte') then module}
-						<module.default />
-					{/await}
-				</div>
-			{:else if panel === 'spaces'}
-				<div class="overflow-auto p-3"><SpaceMenuContent onClose={() => open('board')} /></div>
-			{:else if panel === 'account'}
-				<div class="overflow-auto p-4">
-					<GoogleAccount onSync={() => run(() => ui.openSettings('sync'))} />
-				</div>
-			{:else}
-				<div class="tools-grid grid grid-cols-2 gap-2 overflow-auto p-4 text-sm">
-					<button class="col-span-2" onclick={() => open('account')}>
-						<UserRound size={18} /><span class="truncate">
-							{syncStore.profile?.email || t('accountTitle')}
-						</span><ChevronRight size={16} class="ml-auto" />
-					</button>
-					<button onclick={() => run(() => ui.openSearch())}>
-						<Search size={17} />{t('search')}
-					</button>
-					<button onclick={() => run(() => ui.toggleAi())}>
-						<Sparkles size={17} />{t('aiAssistant')}
-					</button>
-					<button onclick={() => open('blocks')}><CalendarClock size={17} />{labels.blocks}</button>
-					<button onclick={() => open('board')}><LayoutGrid size={17} />{labels.board}</button>
-					<button onclick={() => open('spaces')}><Folder size={17} />{labels.spaces}</button>
-					<button onclick={() => run(() => ui.openArchive())}>
-						<Archive size={17} />{t('archiveTitle')}
-					</button>
-					<button onclick={() => run(() => ui.openPrintPreview())}>
-						<Printer size={17} />{t('print')}
-					</button>
-					<button onclick={() => run(() => ui.openSettings('data'))}>
-						<Database size={17} />{t('sectionData')}
-					</button>
-					<button onclick={() => run(() => ui.openSettings('sync'))}>
-						<Cloud size={17} />{t('sectionSync')}
-					</button>
-					<button onclick={() => run(() => ui.openSettings('general'))}>
-						<Settings size={17} />{t('settings')}
-					</button>
-					<button class="col-span-2" onclick={() => run(() => ui.toggleHideCompleted())}>
-						{#if ui.hideCompleted}<Eye size={17} />{t('showCompleted')}{:else}<EyeOff
-								size={17}
-							/>{t('hideCompleted')}{/if}
-					</button>
-					{#if planner.overdueCount}<button
-							class="col-span-2"
-							onclick={() => run(() => planner.rolloverOverdue())}
-						>
-							<RotateCcw size={17} />{t('rolloverTitle')} ({planner.overdueCount})
-						</button>{/if}
-					<button class="col-span-2" onclick={() => run(workspace)}>
-						{t('layoutWeek')} · {t('layoutSplit')} · {t('layoutLists')}<ChevronRight size={16} />
-					</button>
-				</div>
-			{/if}
+			<div class="space-y-3 overflow-auto p-4">
+				{#if panel === 'account'}
+					<GoogleAccount onSync={() => open('sync')} />
+				{:else if panel === 'sync'}
+					<p class="text-sm text-muted-foreground">{t('googleSyncHint')}</p>
+					{#if active}
+						<p class="text-sm">{t('syncLastSynced')}: {syncStore.lastSyncedAt ? new Date(syncStore.lastSyncedAt).toLocaleString() : t('syncNever')}</p>
+					{/if}
+					{#if syncStore.isSyncing}
+						<p role="status" class="text-sm">{t('syncing')}</p>
+					{/if}
+					{#if syncStore.lastError}
+						<p role="alert" class="text-sm text-destructive">{syncStore.lastError}</p>
+					{/if}
+					{#if !supported || !syncStore.gdriveClientId.trim()}
+						<p class="text-sm text-muted-foreground">{supported ? t('googleBuildMissing') : t('googleDesktopOnly')}</p>
+					{:else if active}
+						<label class="flex items-start justify-between gap-3 rounded-xl border p-3">
+							<span>
+								<span class="block text-sm font-medium">Auto-sync</span>
+								<span class="block text-xs text-muted-foreground">Sync saved changes automatically when online.</span>
+							</span>
+							<input type="checkbox" class="mt-1 size-4 accent-primary" checked={syncStore.googleAutoSync}
+								onchange={(event) => syncStore.setGoogleAutoSync(event.currentTarget.checked)} />
+						</label>
+						<div class="flex flex-wrap gap-2">
+							<button class="action" disabled={syncStore.isSyncing} onclick={() => void syncStore.syncNow()}>{t('syncNow')}</button>
+							<button class="action" disabled={syncStore.isSyncing} onclick={() => syncStore.disableSync()}>{t('syncDisable')}</button>
+						</div>
+					{:else}
+						<label class="block text-sm">
+								{t('syncPassphraseLabel')}
+								<input type="password" bind:value={passphrase} autocomplete="off"
+									class="mt-1 w-full rounded-xl border bg-background px-3 py-2 outline-none focus:border-foreground/45" />
+							</label>
+						<button class="action" disabled={syncStore.isSyncing || syncStore.signingIn}
+							onclick={() => void enableDrive()}>{connected ? t('syncEnable') : t('syncGoogleConnect')}</button>
+					{/if}
+				{:else}
+					<button class="action w-full" onclick={() => open('sync')}>Google Drive sync</button>
+					<button class="action w-full" onclick={() => { close(); workspace(); }}>Switch to Weekly Planner</button>
+				{/if}
+			</div>
 		</div>
 	</div>
 {/if}
 
 <style>
-	header > button,
-	.tools-grid button {
-		display: flex;
-		align-items: center;
-		gap: 0.65rem;
-		padding: 0.55rem;
-		border-radius: 14px;
+	.action {
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		padding: .6rem .8rem;
+		background: var(--muted);
 		text-align: left;
+		font-size: .875rem;
 		cursor: pointer;
 	}
-	.tools-grid button {
-		background: var(--muted);
-		padding: 0.85rem;
-		overflow-wrap: anywhere;
-	}
-	header > button:hover,
-	.tools-grid button:hover {
-		background: var(--accent);
-		color: var(--primary);
-	}
-	.tools-grid :global(svg) {
-		flex-shrink: 0;
-	}
+	.action:hover:not(:disabled) { background: var(--accent); }
+	.action:disabled { opacity: .55; cursor: default; }
 </style>

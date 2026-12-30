@@ -41,9 +41,11 @@ document.addEventListener('keydown', (e) => {
 	if (document.querySelector('dialog[open]') || e.defaultPrevented) return;
 	if (!e.ctrlKey && !e.metaKey && !e.altKey) {
 		if (['1', '2', '3'].includes(e.key)) return switchView(Number(e.key) - 1);
-		if (e.key.toLowerCase() === 'v') return api.tools('blocks');
 	}
-	api?.shortcut(e);
+	if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+		e.preventDefault();
+		showSettings();
+	}
 });
 tools.onclick = () => api.tools('menu');
 account.onclick = () => {
@@ -54,13 +56,9 @@ details.onclick = () => {
 	modal.close();
 	api.details(editing.id);
 };
-more.onclick = () => {
-	themes.close();
-	api.settings('general');
-};
 syncOptions.onclick = () => {
 	themes.close();
-	api.settings('sync');
+	api.tools('sync');
 };
 workspace.onclick = () => {
 	themes.close();

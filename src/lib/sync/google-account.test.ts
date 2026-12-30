@@ -43,6 +43,57 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Optional Google account', () => {
+	it('starts the first Drive sync as soon as Google consent completes', async () => {
+		const sync = await store();
+		sync.gdriveClientId = 'desktop';
+		grant();
+		expect(await sync.signInAndSync()).toBe(true);
+		expect(sync.enabled).toBe(true);
+		expect(sync.profile).toEqual(profile);
+		expect(runSyncCycle).toHaveBeenCalledTimes(1);
+		expect(request.mock.calls[0][1]).toMatchObject({
+			authUrlTemplate: expect.stringContaining('drive.appdata')
+		});
+	});
+
+	it('does not upload after the user cancels the account flow', async () => {
+		const sync = await store();
+		sync.gdriveClientId = 'desktop';
+		grant();
+		const pending = sync.signInAndSync();
+		sync.cancelSignIn();
+		expect(await pending).toBe(false);
+		expect(sync.profile).toBeNull();
+		expect(sync.isSyncing).toBe(false);
+		expect(runSyncCycle).not.toHaveBeenCalled();
+	});
+
+	it('queues saved changes when automatic sync is enabled and keeps manual sync available', async () => {
+		const sync = await store();
+		grant();
+		await sync.connectGoogleDrive('desktop', '', '');
+		vi.useFakeTimers();
+		try {
+			sync.notifyLocalMutation();
+			sync.notifyLocalMutation();
+			await vi.advanceTimersByTimeAsync(5000);
+			expect(runSyncCycle).toHaveBeenCalledTimes(2);
+			sync.notifyLocalMutation();
+			sync.setGoogleAutoSync(false);
+			sync.notifyLocalMutation();
+			await vi.advanceTimersByTimeAsync(5000);
+			expect(runSyncCycle).toHaveBeenCalledTimes(2);
+			await sync.syncNow();
+			expect(runSyncCycle).toHaveBeenCalledTimes(3);
+			expect((await store()).googleAutoSync).toBe(false);
+			sync.setGoogleAutoSync(true);
+			await vi.advanceTimersByTimeAsync(5000);
+			expect(runSyncCycle).toHaveBeenCalledTimes(4);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('opens an offline planner without invoking OAuth', async () => {
 		const sync = await store();
 		expect(sync.profile).toBeNull();

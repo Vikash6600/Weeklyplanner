@@ -116,7 +116,7 @@
 			}
 		}, 30_000);
 		const syncTimer = setInterval(() => {
-			if (syncStore.enabled) {
+			if (syncStore.autoSyncEnabled) {
 				void syncStore.syncNow();
 			}
 		}, 120_000);
@@ -166,6 +166,7 @@
 	}
 
 	function handleGlobalKeydown(event: KeyboardEvent) {
+		if (!advanced && !uiStore.tourOpen) return;
 		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
 			event.preventDefault();
 			uiStore.toggleSearch();
@@ -282,7 +283,7 @@
 <svelte:window
 	onkeydown={handleGlobalKeydown}
 	onfocus={() => {
-		if (syncStore.enabled) {
+		if (syncStore.autoSyncEnabled) {
 			void syncStore.syncNow();
 		}
 	}}
@@ -299,7 +300,7 @@
 	)}
 >
 	{#if !advanced && !uiStore.tourOpen}
-		<WispPlanner workspace={() => switchWorkspace(true)} shortcut={handleGlobalKeydown} />
+		<WispPlanner workspace={() => switchWorkspace(true)} />
 	{:else}
 		{#await import('$lib/components/navigation/TopNavbar.svelte') then module}
 			<module.default onWisp={() => switchWorkspace(false)} />

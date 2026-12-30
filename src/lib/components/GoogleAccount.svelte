@@ -11,7 +11,7 @@
 	const configured = $derived(desktop && Boolean(syncStore.gdriveClientId.trim()));
 
 	async function login() {
-		if (await syncStore.signIn()) onContinue?.();
+		if (await syncStore.signInAndSync()) onContinue?.();
 	}
 </script>
 
@@ -48,7 +48,7 @@
 			</Button>
 		</div>
 	{:else}
-		<p class="text-sm leading-relaxed text-muted-foreground">{t('localAccountHint')}</p>
+		<p class="text-sm leading-relaxed text-muted-foreground">{t('googleSyncHint')}</p>
 		{#if syncStore.signingIn}
 			<p role="status" class="text-sm">{t('googleWaiting')}</p>
 			<Button type="button" variant="outline" onclick={() => syncStore.cancelSignIn()}>
@@ -85,7 +85,7 @@
 			{/if}
 		{/if}
 		{#if syncStore.accountError}
-			<p role="alert" class="text-xs text-destructive">{t('googleLoginFailed')}</p>
+			<p role="alert" class="text-xs text-destructive">{syncStore.lastError ?? t('googleLoginFailed')}</p>
 		{/if}
 		{#if onContinue}
 			<Button

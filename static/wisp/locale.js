@@ -2,8 +2,6 @@
 const keys = {
 	Settings: 'settings',
 	Account: 'accountTitle',
-	'All settings': 'settings',
-	'Advanced workspace': 'layoutWeek',
 	Today: 'today',
 	'Previous week': 'prevWeek',
 	'Next week': 'nextWeek',

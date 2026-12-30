@@ -14,8 +14,7 @@
 	let tools: WispTools;
 	import WindowControls from './navigation/WindowControls.svelte';
 
-	let { workspace, shortcut }: { workspace: () => void; shortcut: (event: KeyboardEvent) => void } =
-		$props();
+	let { workspace }: { workspace: () => void } = $props();
 	let theme = $state(localStorage.getItem(WISP_THEME_KEY) ?? 'Aurora');
 	let update = $state<(data: ReturnType<typeof snapshot>) => void>();
 	const host = {
@@ -24,11 +23,9 @@
 		list,
 		toggle,
 		tags: starterTags,
-		tools: (panel: 'menu' | 'account' | 'blocks') => tools.open(panel),
+		tools: (panel: 'menu' | 'account' | 'sync') => tools.open(panel),
 		t,
 		workspace: () => workspace(),
-		shortcut: (event: KeyboardEvent) => shortcut(event),
-		settings: (section: 'sync' | 'general') => ui.openSettings(section),
 		details: (id: string) => ui.openTaskDetail(id),
 		dates: (start: string, end: string) => planner.getScheduledDatesInRange(start, end),
 		navigate: (date: string) => planner.goToDate(date),

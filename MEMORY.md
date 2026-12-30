@@ -67,3 +67,13 @@ Quick reference for AI agents and developers on where features live and how non-
 
 - `WispTools.svelte` hosts existing WeekPanel, ListsPanel, SpaceMenuContent and GoogleAccount views. `static/wisp/locale.js` translates fixed UI text only. Keep numeric day indexes stable when filtering visible weekdays so drag destinations and saved sizes remain correct.
 - Local releases use `scripts/windows-release.mjs` with the portable config for both standalone and NSIS builds. Preserve the existing app identifier and SQLite filename when changing display branding. OAuth is optional and prompts the system browser to choose an account.
+
+### Workspace boundaries
+
+Wisp exposes theme, account and Google Drive sync controls. The workspace switch retains the existing weekly planner and its broader settings. Both surfaces use the same planner store. Wisp does not open the weekly planner settings from its iframe or keyboard shortcuts.
+
+### Google consent and automatic sync
+
+The Continue with Google button requests identity and Drive app-data access together. After consent, the sync store confirms the account matches any existing planner binding, then starts the first sync. Cancelling the app-side sign-in attempt ignores late OAuth responses. If a remote planner was encrypted, use the same passphrase in Google Drive sync settings before retrying.
+
+Google Drive Auto-sync defaults on. The preference gates startup, focus, periodic pulls and debounced task mutations. Turning it off cancels scheduled work and leaves manual Sync now available.
